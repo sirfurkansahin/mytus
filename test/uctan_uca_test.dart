@@ -287,25 +287,30 @@ void main() {
         kontrol(adim);
       }
 
-      await dokun('sekme Dersler', find.text('Dersler'));
-      await dokun('ders ekrani', find.text(ders.ad));
-      await dokun('konu ekrani', find.text(konu.ad));
-      await geri('konudan geri');
-      await geri('dersten geri');
+      // Hata olursa FlutterError.onError mutlaka geri alınsın; yoksa asıl hata
+      // mesajı kaybolur ve test 10 dakika takılı kalır.
+      try {
+        await dokun('sekme Dersler', find.text('Dersler'));
+        await dokun('ders ekrani', find.text(ders.ad));
+        await dokun('konu ekrani', find.text(konu.ad));
+        await geri('konudan geri');
+        await geri('dersten geri');
 
-      await dokun('sekme Takvim', find.text('Takvim'));
-      await dokun('konu sec', find.text('+ Konu yerleştir'));
-      await geri('konu secten geri');
+        await dokun('sekme Takvim', find.text('Takvim'));
+        await dokun('konu sec', find.text('+ Konu yerleştir'));
+        await geri('konu secten geri');
 
-      await dokun('sekme Bugun', find.text('Bugün'));
-      await dokun('Ilerleme', find.byTooltip('İlerleme'));
-      await geri('ilerlemeden geri');
-      await dokun('Ayarlar', find.byTooltip('Ayarlar'));
-      await geri('ayarlardan geri');
+        await dokun('sekme Bugun', find.text('Bugün'));
+        await dokun('Ilerleme', find.byTooltip('İlerleme'));
+        await geri('ilerlemeden geri');
+        await dokun('Ayarlar', find.byTooltip('Ayarlar'));
+        await geri('ayarlardan geri');
 
-      await dokun('sekme Kütüphane', find.text('Kütüphane'));
-      kontrol('Kütüphane sekmesi');
-      FlutterError.onError = eskiHata;
+        await dokun('sekme Kütüphane', find.text('Kütüphane'));
+        kontrol('Kütüphane sekmesi');
+      } finally {
+        FlutterError.onError = eskiHata;
+      }
 
       await tester.pumpWidget(const SizedBox.shrink());
     });
