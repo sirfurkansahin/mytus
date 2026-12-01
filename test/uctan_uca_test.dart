@@ -262,6 +262,16 @@ void main() {
       Future<void> dokun(String adim, Finder f) async {
         if (f.evaluate().isEmpty) {
           final scrollables = find.byType(Scrollable);
+          if (scrollables.evaluate().isEmpty) {
+            final yazilar = find
+                .byType(Text)
+                .evaluate()
+                .map((e) => (e.widget as Text).data)
+                .whereType<String>()
+                .take(25)
+                .join(' | ');
+            fail('[$adim] bulunamadi; kaydirilacak alan da yok. Ekranda: $yazilar');
+          }
           final scrollTarget = scrollables.evaluate().length > 1
               ? scrollables.last
               : scrollables.first;
