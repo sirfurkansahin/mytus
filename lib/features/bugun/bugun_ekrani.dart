@@ -111,75 +111,79 @@ class BugunEkrani extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
         children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          Row(
             children: [
-              Text(
-                'Bugün',
-                style: tema.textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
+              Expanded(
+                child: Text(
+                  'Bugün',
+                  style: tema.textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
-              Wrap(
-                alignment: WrapAlignment.end,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  IconButton(
-                    tooltip: 'Özel Defterler',
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.rule_folder_outlined),
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(builder: (_) => const DefterlerEkrani()),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Denemeler & Analiz',
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.assignment_outlined),
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(builder: (_) => const DenemelerEkrani()),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'İlerleme',
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.bar_chart_rounded),
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(builder: (_) => const IlerlemeEkrani()),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Çalışma Grubu & Puan',
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.groups_outlined),
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(builder: (_) => const GrupEkrani()),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Kullanım Rehberi & SSS',
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.help_outline),
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(builder: (_) => const RehberEkrani()),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Ayarlar',
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.settings_outlined),
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(builder: (_) => const AyarlarEkrani()),
-                    ),
-                  ),
-                ],
+              IconButton(
+                tooltip: 'Kullanım Rehberi & SSS',
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.help_outline),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const RehberEkrani()),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Ayarlar',
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.settings_outlined),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const AyarlarEkrani()),
+                ),
               ),
             ],
           ),
           Text(
             gunAdiIleTarih(bugun),
             style: tema.textTheme.bodyMedium?.copyWith(color: soluk),
+          ),
+          const SizedBox(height: 12),
+          // B4 (27 Kasım 2026 kullanıcı kararı, "A · Kısayol şeridi"): adı
+          // yazan kısayollar; dar telefonda üst satır taşmasın diye.
+          const Row(
+            children: [
+              Expanded(
+                child: _Kisayol(
+                  ikon: Icons.assignment_outlined,
+                  etiket: 'Denemeler',
+                  ipucu: 'Denemeler & Analiz',
+                  sayfa: DenemelerEkrani(),
+                ),
+              ),
+              SizedBox(width: 8),
+              Expanded(
+                child: _Kisayol(
+                  ikon: Icons.rule_folder_outlined,
+                  etiket: 'Defterler',
+                  ipucu: 'Özel Defterler',
+                  sayfa: DefterlerEkrani(),
+                ),
+              ),
+              SizedBox(width: 8),
+              Expanded(
+                child: _Kisayol(
+                  ikon: Icons.bar_chart_rounded,
+                  etiket: 'İlerleme',
+                  ipucu: 'İlerleme',
+                  sayfa: IlerlemeEkrani(),
+                ),
+              ),
+              SizedBox(width: 8),
+              Expanded(
+                child: _Kisayol(
+                  ikon: Icons.groups_outlined,
+                  etiket: 'Grup',
+                  ipucu: 'Çalışma Grubu & Puan',
+                  sayfa: GrupEkrani(),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 8),
           InkWell(
@@ -712,6 +716,63 @@ class BugunEkrani extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Bugün ekranının üstündeki adı yazan kısayol düğmesi (B4).
+class _Kisayol extends StatelessWidget {
+  const _Kisayol({
+    required this.ikon,
+    required this.etiket,
+    required this.ipucu,
+    required this.sayfa,
+  });
+
+  final IconData ikon;
+  final String etiket;
+  final String ipucu;
+  final Widget sayfa;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Tooltip(
+      message: ipucu,
+      excludeFromSemantics: true,
+      child: Semantics(
+        button: true,
+        child: Material(
+          color: tema.colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => sayfa),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(ikon, size: 22, color: tema.colorScheme.primary),
+                  const SizedBox(height: 4),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      etiket,
+                      maxLines: 1,
+                      style: tema.textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
