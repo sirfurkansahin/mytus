@@ -1,6 +1,6 @@
 # HANDOFF.md: Devir notu
 
-Son guncelleme: 27 Kasım 2026, Claude (denetim sonrası 2. aşama; `model2/github-temizlik` ile birleştirildi).
+Son guncelleme: 1 Aralık 2026, Claude (denetim sonrası 2. aşama PR #22 ile `main`'e alındı).
 
 ## Durum
 - **27 Kasım 2026, GitHub temizliği (`model2/github-temizlik`, PR #21 ile `main`'de):**
@@ -13,8 +13,9 @@ Son guncelleme: 27 Kasım 2026, Claude (denetim sonrası 2. aşama; `model2/gith
 - **25 Kasım 2026, denetim 1. aşama (PR #20 ile `main`'de):** `claude/yayin-yalniz-main`,
   `claude/kayit-hatasi-uyari`, `claude/bulut-esitleme-onarim`, `claude/kayit-alan-koruma`
   (A1–A3 ve "yalnız main yayınlar").
-- **27 Kasım 2026, denetim 2. aşama:** kullanıcının 25 Kasım kararları ve onayladığı bulgular
-  ayrı dallarda, zincir halinde yapıldı; hepsi GitHub Actions'ta geçti:
+- **1 Aralık 2026, denetim 2. aşama (PR #22 ile `main`'de, kullanıcının 27 Kasım onayıyla):**
+  kullanıcının 25 Kasım kararları ve onayladığı bulgular ayrı dallarda, zincir halinde yapıldı;
+  hepsi GitHub Actions'ta geçti:
 
 | Dal | İçerik | CI |
 |---|---|---|
@@ -31,13 +32,11 @@ Son guncelleme: 27 Kasım 2026, Claude (denetim sonrası 2. aşama; `model2/gith
 Zincir: `main` ← yukarıdaki dallar, tablo sırasıyla. Son dal `main`'i (PR #21) de içerir.
 
 ## Sıradaki adım
-1. 2. aşamayı `main`'e almak: kullanıcı 27 Kasım'da onayladı; aynı saatlerde `model2` de
-   `main`'e yazdığı için Claude birleştirmeden önce kullanıcıya bir kez daha soruyor.
-2. Onaylananlar, ayrı dallarda: B4 (Bugün üstü: "A · Kısayol şeridi" seçildi) ve F.T. time
+1. Onaylananlar, ayrı dallarda: B4 (Bugün üstü: "A · Kısayol şeridi" seçildi) ve F.T. time
    gizliyken Tanıtım turu/Rehber anlatımı ile İlerleme'deki odak kutularının gizlenmesi.
-   Her biri için `main`'e birleştirme ayrıca sorulur.
-3. Birleştirmeden sonra: 2. aşama dalları ve kanıt dalları (`claude/kanit-testleri-main`,
-   `claude/kanit-testleri-uc`) silinebilir. Bu ortamdan dal silinemiyor (403).
+   `main`'e birleştirme ayrıca sorulur.
+2. 2. aşama dalları ve kanıt dalları (`claude/kanit-testleri-main`, `claude/kanit-testleri-uc`)
+   silinebilir (içerikleri `main`'de ya da artık gereksiz). Bu ortamdan dal silinemiyor (403).
 
 ## Kanıt testleri (A9)
 KANIT-01…17'nin karşılığı artık kalıcı testlerde. KANIT-03 (%70 Kurtarma Modu) özellik
