@@ -37,15 +37,16 @@ GitHub Pages yayın kaydı: `eae31a5`, 1 Aralık 2026 01:41 UTC (deploy işi ba�
 | Dal | İçerik | CI |
 |---|---|---|
 | `claude/bugun-kisayollar` | B4 (kullanıcı "A · Kısayol şeridi" seçti): Bugün'ün üstünde yalnız Rehber ve Ayarlar; altında adı yazan Denemeler, Defterler, İlerleme, Grup. Uçtan uca ekran turu yardımcısı iki yöne kaydırıyor ve hata işleyiciyi `finally` ile geri alıyor | #112 geçti (221 test) |
-| `claude/ft-anlatim-gizle` | F.T. time gizliyken Tanıtım turu slaytı, Rehber bölümü ve ilk gün adımı, İlerleme'deki Odak / Biten döngü / Odak süresi kutuları ve haftalık özetteki odak satırı gösterilmiyor; numaralar ve slayt sayısı kendiliğinden ayarlanıyor | #114 geçti (221 test) |
+| `claude/ft-anlatim-gizle` | F.T. time gizliyken Tanıtım turu slaytı, Rehber bölümü ve ilk gün adımı, İlerleme'deki Odak / Biten döngü / Odak süresi kutuları, odak grafiği, derslere göre odak listesi, haftalık özetteki odak satırı ve Ayarlar'daki "F.T. TIME" bölümü gösterilmiyor; numaralar ve slayt sayısı kendiliğinden ayarlanıyor | #114 geçti (221 test); ek gizleme sonrası yeniden çalışıyor |
 
 Zincir: `main` ← `claude/bugun-kisayollar` ← `claude/ft-anlatim-gizle`.
 
 ## Sıradaki adım
-1. Yukarıdaki iki onay bekleyen dalın `main`'e alınması: kullanıcının açık izniyle.
-2. Kullanıcıya soruldu: F.T. time gizliyken İlerleme'deki "Günlük odak süresi" grafiği,
-   "En çok çalışılan dersler" listesi (odak süresine göre) ve Ayarlar'daki "F.T. TIME"
-   bölümü de gizlensin mi? (Hepsi sayaç kapalıyken boş/işlevsiz.)
+1. Kullanıcı 1 Aralık 2026'da iki dalın `main`'e alınmasını ve İlerleme'deki odak grafiği,
+   derslere göre odak listesi ile Ayarlar'daki "F.T. TIME" bölümünün de gizlenmesini onayladı.
+2. Açık soru (sorulmadı): Ayarlar'daki "ARKA PLAN" kartı (pil/bildirim) ve "GELİŞMİŞ >
+   Sayaç testi" de yalnız sayaçla ilgili. Arka plan bildirim sorunu kapsam dışı olduğu için
+   dokunulmadı.
 3. 2. aşama dalları ve kanıt dalları (`claude/kanit-testleri-main`, `claude/kanit-testleri-uc`)
    silinebilir (içerikleri `main`'de ya da artık gereksiz). Bu ortamdan dal silinemiyor (403).
 

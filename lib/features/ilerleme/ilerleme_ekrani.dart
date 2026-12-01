@@ -289,50 +289,52 @@ ${ftTimeAcik ? '⏱️ Odak Süresi: ${ozet.odakDakika ~/ 60} sa ${ozet.odakDaki
             textAlign: TextAlign.center,
             style: tema.textTheme.bodySmall?.copyWith(color: soluk),
           ),
-          const SizedBox(height: 24),
-          Text(
-            'Günlük odak süresi (dk)',
-            style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 160,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                for (var i = 0; i < 7; i++)
-                  Expanded(
-                    child: _Cubuk(
-                      gun: haftaGunleriKisa[i],
-                      dakika: ozet.gunlukDakika[i],
-                      enCok: enCok,
-                      bugunMu: ayniGun(gunEkle(_hafta, i), bugun),
-                    ),
-                  ),
-              ],
+          // Odak grafiği ve derslere göre odak yalnız sayaç açıkken
+          // (1 Aralık 2026 kullanıcı kararı; sayaç kapalıyken hep boş kalıyor).
+          if (ftTimeAcik) ...[
+            const SizedBox(height: 24),
+            Text(
+              'Günlük odak süresi (dk)',
+              style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
             ),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            'En çok çalışılan dersler',
-            style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 8),
-          if (ozet.dersler.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
-                !ftTimeAcik
-                    ? 'Bu hafta odak kaydı yok.'
-                    : ozet.bos
-                        ? 'Bu hafta henüz kayıt yok. F.T. time ile bir konu seçip odaklan; dersler burada görünür.'
-                        : 'Bu hafta konu seçerek yapılmış odak yok. F.T. time\'da konu seçersen dersler burada görünür.',
-                style: tema.textTheme.bodyMedium?.copyWith(color: soluk),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 160,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (var i = 0; i < 7; i++)
+                    Expanded(
+                      child: _Cubuk(
+                        gun: haftaGunleriKisa[i],
+                        dakika: ozet.gunlukDakika[i],
+                        enCok: enCok,
+                        bugunMu: ayniGun(gunEkle(_hafta, i), bugun),
+                      ),
+                    ),
+                ],
               ),
             ),
-          for (final d in ozet.dersler.take(5)) ...[
-            _DersSatiri(ders: d, enUst: enUstDers),
-            const SizedBox(height: 10),
+            const SizedBox(height: 24),
+            Text(
+              'En çok çalışılan dersler',
+              style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            if (ozet.dersler.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  ozet.bos
+                      ? 'Bu hafta henüz kayıt yok. F.T. time ile bir konu seçip odaklan; dersler burada görünür.'
+                      : 'Bu hafta konu seçerek yapılmış odak yok. F.T. time\'da konu seçersen dersler burada görünür.',
+                  style: tema.textTheme.bodyMedium?.copyWith(color: soluk),
+                ),
+              ),
+            for (final d in ozet.dersler.take(5)) ...[
+              _DersSatiri(ders: d, enUst: enUstDers),
+              const SizedBox(height: 10),
+            ],
           ],
         ],
       ),

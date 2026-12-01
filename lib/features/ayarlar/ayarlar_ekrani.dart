@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:app/core/gizli_ozellikler.dart';
 import 'package:app/core/tarih.dart';
 import 'package:app/features/auth/giris_ekrani.dart';
 import 'package:app/features/auth/hesap_karti.dart';
@@ -327,8 +328,11 @@ class AyarlarEkrani extends StatelessWidget {
             deger: depo.mufredatTuru.baslik,
             onTap: () => _mufredatDegistir(context, depo),
           ),
-          _baslik(context, 'F.T. TIME'),
-          const FtSureAyarlari(),
+          // Sayaç gizliyken süre ayarları gösterilmez (1 Aralık 2026 kullanıcı kararı).
+          if (ftTimeAcik) ...[
+            _baslik(context, 'F.T. TIME'),
+            const FtSureAyarlari(),
+          ],
           _baslik(context, 'ARKA PLAN'),
           const ArkaPlanKarti(),
           _baslik(context, 'GÖRÜNÜM'),

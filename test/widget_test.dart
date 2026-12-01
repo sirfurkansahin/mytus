@@ -398,15 +398,20 @@ void ftTestleri() {
     await tester.pumpAndSettle();
     expect(depo.turSayisi, 3);
 
-    final calismaFinder = find.byWidgetPredicate((w) => w is Text && w.data != null && w.data!.endsWith('resi') && w.data!.length < 20);
-    await tester.scrollUntilVisible(calismaFinder, 100);
-    await tester.pumpAndSettle();
-    await tester.tap(calismaFinder);
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '40');
-    await tester.tap(find.text('Kaydet'));
-    await tester.pumpAndSettle();
-    expect(depo.ftAyar.calismaDk, 40);
+    // Sayaç süre ayarları yalnız F.T. time açıkken (1 Aralık 2026).
+    if (ftTimeAcik) {
+      final calismaFinder = find.byWidgetPredicate((w) => w is Text && w.data != null && w.data!.endsWith('resi') && w.data!.length < 20);
+      await tester.scrollUntilVisible(calismaFinder, 100);
+      await tester.pumpAndSettle();
+      await tester.tap(calismaFinder);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '40');
+      await tester.tap(find.text('Kaydet'));
+      await tester.pumpAndSettle();
+      expect(depo.ftAyar.calismaDk, 40);
+    } else {
+      expect(find.text('F.T. TIME'), findsNothing);
+    }
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -435,8 +440,13 @@ void ilerlemeTestleri() {
     expect(find.text('Bu hafta'), findsOneWidget);
     // F.T. time gizliyken döngü ve odak kutuları gösterilmez (27 Kasım 2026).
     expect(find.text('Biten döngü'), ftTimeAcik ? findsOneWidget : findsNothing);
-    expect(find.text('25 dk'), findsWidgets);
-    expect(find.text(ilkDers.ad), findsOneWidget);
+    // Odak grafiği ve derslere göre odak listesi yalnız sayaç açıkken.
+    expect(find.text('25 dk'), ftTimeAcik ? findsWidgets : findsNothing);
+    expect(find.text(ilkDers.ad), ftTimeAcik ? findsOneWidget : findsNothing);
+    expect(
+      find.text('Günlük odak süresi (dk)'),
+      ftTimeAcik ? findsOneWidget : findsNothing,
+    );
     // Seçenek C: haftanın puanı konu (10) ve sorudan (1) gelir; 25 dakikalık
     // odak puana çevrilmez.
     final haftaPuani = depo.haftalikGrupPuani(DateTime.now());
@@ -446,11 +456,11 @@ void ilerlemeTestleri() {
     await tester.tap(find.byTooltip('Önceki hafta'));
     await tester.pumpAndSettle();
     expect(find.text('Bu hafta'), findsNothing);
-    // F.T. time gizliyken boş hafta metni sayaca yönlendirmez (27 Kasım 2026).
     expect(
-      find.textContaining(ftTimeAcik ? 'henüz kayıt yok' : 'Bu hafta odak kaydı yok.'),
-      findsOneWidget,
+      find.textContaining('henüz kayıt yok'),
+      ftTimeAcik ? findsOneWidget : findsNothing,
     );
+    // F.T. time gizliyken ekran sayaca yönlendirmez.
     if (!ftTimeAcik) expect(find.textContaining('F.T. time'), findsNothing);
 
     await tester.tap(find.byTooltip('Sonraki hafta'));
