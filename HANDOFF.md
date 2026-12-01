@@ -1,6 +1,6 @@
 # HANDOFF.md: Devir notu
 
-Son guncelleme: 1 Aralık 2026, Claude (2. aşama, B4 ve F.T. time gizleme `main`'de; PR #22 ve #23).
+Son guncelleme: 1 Aralık 2026, Claude (2. aşama, B4 ve F.T. time gizleme `main`'de, PR #22 ve #23; "tekrar planı isteğe bağlı" dalı onay bekliyor).
 
 ## Durum
 - **27 Kasım 2026, GitHub temizliği (`model2/github-temizlik`, PR #21 ile `main`'de):**
@@ -41,8 +41,14 @@ GitHub Pages yayın kaydı: `eae31a5`, 1 Aralık 2026 01:41 UTC (deploy işi ba�
 
 Zincir: `main` ← `claude/bugun-kisayollar` ← `claude/ft-anlatim-gizle`.
 
+## Onay bekleyen dal
+
+| Dal | İçerik | CI |
+|---|---|---|
+| `claude/tekrar-plani-istege-bagli` | Kullanıcı kararı (1 Aralık 2026): tekrar planı isteğe bağlı. Ayarlar > Plan > "Tekrar planı" (tümü) + konu ekranında "Bu konu için tekrar planı"; ikisi de başta açık. Kapalıyken R0–R4 tekrarları hiçbir yerde oluşmaz/görünmez, günlük sınıra sayılmaz; yapılmış kayıtlar silinmez, açınca döner. Konu kaydında `tekrarKapali` yalnız kapalıyken yazılır; genel anahtar `ayarlar` bölümüyle eşitlenir | #118 geçti (227 test) |
+
 ## Sıradaki adım
-1. Yayından sonra canlı sitede kontrol (GitHub yayın kaydı).
+1. `claude/tekrar-plani-istege-bagli` dalının `main`'e alınması: kullanıcının açık izniyle.
 2. Açık soru (sorulmadı): Ayarlar'daki "ARKA PLAN" kartı (pil/bildirim) ve "GELİŞMİŞ >
    Sayaç testi" de yalnız sayaçla ilgili. Arka plan bildirim sorunu kapsam dışı olduğu için
    dokunulmadı.
