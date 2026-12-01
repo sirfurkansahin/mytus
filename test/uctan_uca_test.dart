@@ -275,11 +275,22 @@ void main() {
           final scrollTarget = scrollables.evaluate().length > 1
               ? scrollables.last
               : scrollables.first;
-          await tester.scrollUntilVisible(
-            f,
-            300,
-            scrollable: scrollTarget,
-          );
+          // Önceki adım listeyi aşağı kaydırmış olabilir (ör. Bugün'deki
+          // kısayola gidilirken başlık görünmez olur): önce başa, sonra sona
+          // doğru aranır.
+          for (final yon in const [-300.0, 300.0]) {
+            if (f.evaluate().isNotEmpty) break;
+            try {
+              await tester.scrollUntilVisible(
+                f,
+                yon,
+                scrollable: scrollTarget,
+                maxScrolls: 30,
+              );
+            } on StateError {
+              // Bu yönde bulunamadı; öbür yöne bakılır.
+            }
+          }
         }
         expect(f, findsWidgets, reason: '[$adim] bulunamadi');
         await tester.ensureVisible(f.first);
