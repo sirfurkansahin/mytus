@@ -1,4 +1,5 @@
-﻿import 'package:app/core/tarih.dart';
+﻿import 'package:app/core/gizli_ozellikler.dart';
+import 'package:app/core/tarih.dart';
 import 'package:app/features/dersler/plan_deposu.dart';
 import 'package:app/features/denemeler/denemeler_ekrani.dart';
 import 'package:app/features/denemeler/modeller.dart';
@@ -38,8 +39,7 @@ class _IlerlemeEkraniState extends State<IlerlemeEkrani> {
     final metin = '''
 🎯 MY TUS · Haftalık Çalışma Raporu
 📅 Sınav: ${tarihYaz(sinav)} ($kalan gün kaldı)
-⏱️ Odak Süresi: ${ozet.odakDakika ~/ 60} sa ${ozet.odakDakika % 60} dk
-📚 Tamamlanan Konu: ${genel.calisilanKonu}/${genel.toplamKonu} (%${genel.yuzde})
+${ftTimeAcik ? '⏱️ Odak Süresi: ${ozet.odakDakika ~/ 60} sa ${ozet.odakDakika % 60} dk\n' : ''}📚 Tamamlanan Konu: ${genel.calisilanKonu}/${genel.toplamKonu} (%${genel.yuzde})
 🔄 Toplam Tekrar: ${genel.toplamTekrar}
 📝 Bugün Çözülen Soru: $bugunkuSoru
 📊 Son Deneme: $sonDenemeStr
@@ -128,14 +128,17 @@ class _IlerlemeEkraniState extends State<IlerlemeEkrani> {
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      Expanded(
-                        child: _OzetKutusu(
-                          baslik: 'Odak',
-                          deger: '${ozet.odakDakika ~/ 60} sa ${ozet.odakDakika % 60} dk',
-                          renk: tema.colorScheme.primary,
+                      // Odak süresi yalnız F.T. time açıkken (27 Kasım 2026 kararı).
+                      if (ftTimeAcik) ...[
+                        Expanded(
+                          child: _OzetKutusu(
+                            baslik: 'Odak',
+                            deger: '${ozet.odakDakika ~/ 60} sa ${ozet.odakDakika % 60} dk',
+                            renk: tema.colorScheme.primary,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
+                        const SizedBox(width: 8),
+                      ],
                       Expanded(
                         child: _OzetKutusu(
                           baslik: 'Konu',
@@ -255,17 +258,20 @@ class _IlerlemeEkraniState extends State<IlerlemeEkrani> {
               Expanded(
                 child: _Kutu(deger: '${ozet.calisilanKonu}', etiket: 'Çalışılan konu'),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _Kutu(deger: '${ozet.bitenDongu}', etiket: 'Biten döngü'),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _Kutu(
-                  deger: odakSuresiYaz(ozet.odakDakika),
-                  etiket: 'Odak süresi',
+              // Döngü ve odak süresi yalnız F.T. time açıkken (27 Kasım 2026 kararı).
+              if (ftTimeAcik) ...[
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _Kutu(deger: '${ozet.bitenDongu}', etiket: 'Biten döngü'),
                 ),
-              ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _Kutu(
+                    deger: odakSuresiYaz(ozet.odakDakika),
+                    etiket: 'Odak süresi',
+                  ),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 10),
@@ -283,48 +289,52 @@ class _IlerlemeEkraniState extends State<IlerlemeEkrani> {
             textAlign: TextAlign.center,
             style: tema.textTheme.bodySmall?.copyWith(color: soluk),
           ),
-          const SizedBox(height: 24),
-          Text(
-            'Günlük odak süresi (dk)',
-            style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 160,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                for (var i = 0; i < 7; i++)
-                  Expanded(
-                    child: _Cubuk(
-                      gun: haftaGunleriKisa[i],
-                      dakika: ozet.gunlukDakika[i],
-                      enCok: enCok,
-                      bugunMu: ayniGun(gunEkle(_hafta, i), bugun),
-                    ),
-                  ),
-              ],
+          // Odak grafiği ve derslere göre odak yalnız sayaç açıkken
+          // (1 Aralık 2026 kullanıcı kararı; sayaç kapalıyken hep boş kalıyor).
+          if (ftTimeAcik) ...[
+            const SizedBox(height: 24),
+            Text(
+              'Günlük odak süresi (dk)',
+              style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
             ),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            'En çok çalışılan dersler',
-            style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 8),
-          if (ozet.dersler.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
-                ozet.bos
-                    ? 'Bu hafta henüz kayıt yok. F.T. time ile bir konu seçip odaklan; dersler burada görünür.'
-                    : 'Bu hafta konu seçerek yapılmış odak yok. F.T. time\'da konu seçersen dersler burada görünür.',
-                style: tema.textTheme.bodyMedium?.copyWith(color: soluk),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 160,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (var i = 0; i < 7; i++)
+                    Expanded(
+                      child: _Cubuk(
+                        gun: haftaGunleriKisa[i],
+                        dakika: ozet.gunlukDakika[i],
+                        enCok: enCok,
+                        bugunMu: ayniGun(gunEkle(_hafta, i), bugun),
+                      ),
+                    ),
+                ],
               ),
             ),
-          for (final d in ozet.dersler.take(5)) ...[
-            _DersSatiri(ders: d, enUst: enUstDers),
-            const SizedBox(height: 10),
+            const SizedBox(height: 24),
+            Text(
+              'En çok çalışılan dersler',
+              style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            if (ozet.dersler.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  ozet.bos
+                      ? 'Bu hafta henüz kayıt yok. F.T. time ile bir konu seçip odaklan; dersler burada görünür.'
+                      : 'Bu hafta konu seçerek yapılmış odak yok. F.T. time\'da konu seçersen dersler burada görünür.',
+                  style: tema.textTheme.bodyMedium?.copyWith(color: soluk),
+                ),
+              ),
+            for (final d in ozet.dersler.take(5)) ...[
+              _DersSatiri(ders: d, enUst: enUstDers),
+              const SizedBox(height: 10),
+            ],
           ],
         ],
       ),

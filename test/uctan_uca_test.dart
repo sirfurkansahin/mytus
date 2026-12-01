@@ -262,14 +262,35 @@ void main() {
       Future<void> dokun(String adim, Finder f) async {
         if (f.evaluate().isEmpty) {
           final scrollables = find.byType(Scrollable);
+          if (scrollables.evaluate().isEmpty) {
+            final yazilar = find
+                .byType(Text)
+                .evaluate()
+                .map((e) => (e.widget as Text).data)
+                .whereType<String>()
+                .take(25)
+                .join(' | ');
+            fail('[$adim] bulunamadi; kaydirilacak alan da yok. Ekranda: $yazilar');
+          }
           final scrollTarget = scrollables.evaluate().length > 1
               ? scrollables.last
               : scrollables.first;
-          await tester.scrollUntilVisible(
-            f,
-            300,
-            scrollable: scrollTarget,
-          );
+          // Önceki adım listeyi aşağı kaydırmış olabilir (ör. Bugün'deki
+          // kısayola gidilirken başlık görünmez olur): önce başa, sonra sona
+          // doğru aranır.
+          for (final yon in const [-300.0, 300.0]) {
+            if (f.evaluate().isNotEmpty) break;
+            try {
+              await tester.scrollUntilVisible(
+                f,
+                yon,
+                scrollable: scrollTarget,
+                maxScrolls: 30,
+              );
+            } on StateError {
+              // Bu yönde bulunamadı; öbür yöne bakılır.
+            }
+          }
         }
         expect(f, findsWidgets, reason: '[$adim] bulunamadi');
         await tester.ensureVisible(f.first);
@@ -287,25 +308,30 @@ void main() {
         kontrol(adim);
       }
 
-      await dokun('sekme Dersler', find.text('Dersler'));
-      await dokun('ders ekrani', find.text(ders.ad));
-      await dokun('konu ekrani', find.text(konu.ad));
-      await geri('konudan geri');
-      await geri('dersten geri');
+      // Hata olursa FlutterError.onError mutlaka geri alınsın; yoksa asıl hata
+      // mesajı kaybolur ve test 10 dakika takılı kalır.
+      try {
+        await dokun('sekme Dersler', find.text('Dersler'));
+        await dokun('ders ekrani', find.text(ders.ad));
+        await dokun('konu ekrani', find.text(konu.ad));
+        await geri('konudan geri');
+        await geri('dersten geri');
 
-      await dokun('sekme Takvim', find.text('Takvim'));
-      await dokun('konu sec', find.text('+ Konu yerleştir'));
-      await geri('konu secten geri');
+        await dokun('sekme Takvim', find.text('Takvim'));
+        await dokun('konu sec', find.text('+ Konu yerleştir'));
+        await geri('konu secten geri');
 
-      await dokun('sekme Bugun', find.text('Bugün'));
-      await dokun('Ilerleme', find.byTooltip('İlerleme'));
-      await geri('ilerlemeden geri');
-      await dokun('Ayarlar', find.byTooltip('Ayarlar'));
-      await geri('ayarlardan geri');
+        await dokun('sekme Bugun', find.text('Bugün'));
+        await dokun('Ilerleme', find.byTooltip('İlerleme'));
+        await geri('ilerlemeden geri');
+        await dokun('Ayarlar', find.byTooltip('Ayarlar'));
+        await geri('ayarlardan geri');
 
-      await dokun('sekme Kütüphane', find.text('Kütüphane'));
-      kontrol('Kütüphane sekmesi');
-      FlutterError.onError = eskiHata;
+        await dokun('sekme Kütüphane', find.text('Kütüphane'));
+        kontrol('Kütüphane sekmesi');
+      } finally {
+        FlutterError.onError = eskiHata;
+      }
 
       await tester.pumpWidget(const SizedBox.shrink());
     });

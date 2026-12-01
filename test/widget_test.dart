@@ -1,3 +1,4 @@
+import 'package:app/core/gizli_ozellikler.dart';
 import 'package:app/core/tarih.dart';
 import 'package:app/core/veri_kaydi.dart';
 import 'package:app/features/dersler/hazir_dersler.dart';
@@ -5,6 +6,7 @@ import 'package:app/features/dersler/modeller.dart';
 import 'package:app/features/dersler/plan_deposu.dart';
 import 'package:app/features/ft_time/ft_ekrani.dart';
 import 'package:app/features/ft_time/ft_kontrol.dart';
+import 'package:app/features/rehber/tanitim_turu_ekrani.dart';
 import 'package:app/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -396,15 +398,20 @@ void ftTestleri() {
     await tester.pumpAndSettle();
     expect(depo.turSayisi, 3);
 
-    final calismaFinder = find.byWidgetPredicate((w) => w is Text && w.data != null && w.data!.endsWith('resi') && w.data!.length < 20);
-    await tester.scrollUntilVisible(calismaFinder, 100);
-    await tester.pumpAndSettle();
-    await tester.tap(calismaFinder);
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '40');
-    await tester.tap(find.text('Kaydet'));
-    await tester.pumpAndSettle();
-    expect(depo.ftAyar.calismaDk, 40);
+    // Sayaç süre ayarları yalnız F.T. time açıkken (1 Aralık 2026).
+    if (ftTimeAcik) {
+      final calismaFinder = find.byWidgetPredicate((w) => w is Text && w.data != null && w.data!.endsWith('resi') && w.data!.length < 20);
+      await tester.scrollUntilVisible(calismaFinder, 100);
+      await tester.pumpAndSettle();
+      await tester.tap(calismaFinder);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '40');
+      await tester.tap(find.text('Kaydet'));
+      await tester.pumpAndSettle();
+      expect(depo.ftAyar.calismaDk, 40);
+    } else {
+      expect(find.text('F.T. TIME'), findsNothing);
+    }
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -431,9 +438,15 @@ void ilerlemeTestleri() {
     await tester.tap(find.byTooltip('İlerleme'));
     await tester.pumpAndSettle();
     expect(find.text('Bu hafta'), findsOneWidget);
-    expect(find.text('Biten döngü'), findsOneWidget);
-    expect(find.text('25 dk'), findsWidgets);
-    expect(find.text(ilkDers.ad), findsOneWidget);
+    // F.T. time gizliyken döngü ve odak kutuları gösterilmez (27 Kasım 2026).
+    expect(find.text('Biten döngü'), ftTimeAcik ? findsOneWidget : findsNothing);
+    // Odak grafiği ve derslere göre odak listesi yalnız sayaç açıkken.
+    expect(find.text('25 dk'), ftTimeAcik ? findsWidgets : findsNothing);
+    expect(find.text(ilkDers.ad), ftTimeAcik ? findsOneWidget : findsNothing);
+    expect(
+      find.text('Günlük odak süresi (dk)'),
+      ftTimeAcik ? findsOneWidget : findsNothing,
+    );
     // Seçenek C: haftanın puanı konu (10) ve sorudan (1) gelir; 25 dakikalık
     // odak puana çevrilmez.
     final haftaPuani = depo.haftalikGrupPuani(DateTime.now());
@@ -443,7 +456,12 @@ void ilerlemeTestleri() {
     await tester.tap(find.byTooltip('Önceki hafta'));
     await tester.pumpAndSettle();
     expect(find.text('Bu hafta'), findsNothing);
-    expect(find.textContaining('henüz kayıt yok'), findsOneWidget);
+    expect(
+      find.textContaining('henüz kayıt yok'),
+      ftTimeAcik ? findsOneWidget : findsNothing,
+    );
+    // F.T. time gizliyken ekran sayaca yönlendirmez.
+    if (!ftTimeAcik) expect(find.textContaining('F.T. time'), findsNothing);
 
     await tester.tap(find.byTooltip('Sonraki hafta'));
     await tester.pumpAndSettle();
@@ -575,10 +593,12 @@ void rehberTestleri() {
     await tester.pumpAndSettle();
 
     expect(find.text('Kullanım Rehberi & SSS'), findsOneWidget);
-    expect(find.text('Tanıtım Turunu Başlat (5 Slayt)'), findsOneWidget);
+    final turDugmesi =
+        'Tanıtım Turunu Başlat (${TanitimTuruEkrani.slaytSayisi} Slayt)';
+    expect(find.text(turDugmesi), findsOneWidget);
 
     // Tanıtım turunu başlat
-    await tester.tap(find.text('Tanıtım Turunu Başlat (5 Slayt)'));
+    await tester.tap(find.text(turDugmesi));
     await tester.pumpAndSettle();
 
     expect(find.text('1. Akıllı Planlama & Tekrar Sistemi (R0–R4)'), findsOneWidget);

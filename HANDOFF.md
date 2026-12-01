@@ -1,6 +1,6 @@
 # HANDOFF.md: Devir notu
 
-Son guncelleme: 1 Aralık 2026, Claude (denetim sonrası 2. aşama PR #22 ile `main`'e alındı).
+Son guncelleme: 1 Aralık 2026, Claude (2. aşama, B4 ve F.T. time gizleme `main`'de; PR #22 ve #23).
 
 ## Durum
 - **27 Kasım 2026, GitHub temizliği (`model2/github-temizlik`, PR #21 ile `main`'de):**
@@ -30,12 +30,23 @@ Son guncelleme: 1 Aralık 2026, Claude (denetim sonrası 2. aşama PR #22 ile `m
 | `claude/belgeler-guncel` | A11: DECISIONS/README güncel; A9: kalan kanıt testleri kalıcı testlere alındı; `main` (PR #21) ile birleştirildi | #105 geçti (220 test) |
 
 Zincir: `main` ← yukarıdaki dallar, tablo sırasıyla. Son dal `main`'i (PR #21) de içerir.
+GitHub Pages yayın kaydı: `eae31a5`, 1 Aralık 2026 01:41 UTC (deploy işi başarılı).
+
+- **1 Aralık 2026, B4 ve F.T. time gizleme (PR #23 ile `main`'de, kullanıcının 1 Aralık onayıyla):**
+
+| Dal | İçerik | CI |
+|---|---|---|
+| `claude/bugun-kisayollar` | B4 (kullanıcı "A · Kısayol şeridi" seçti): Bugün'ün üstünde yalnız Rehber ve Ayarlar; altında adı yazan Denemeler, Defterler, İlerleme, Grup. Uçtan uca ekran turu yardımcısı iki yöne kaydırıyor ve hata işleyiciyi `finally` ile geri alıyor | #112 geçti (221 test) |
+| `claude/ft-anlatim-gizle` | F.T. time gizliyken Tanıtım turu slaytı, Rehber bölümü ve ilk gün adımı, İlerleme'deki Odak / Biten döngü / Odak süresi kutuları, odak grafiği, derslere göre odak listesi, haftalık özetteki odak satırı ve Ayarlar'daki "F.T. TIME" bölümü gösterilmiyor; numaralar ve slayt sayısı kendiliğinden ayarlanıyor | #115 geçti (221 test) |
+
+Zincir: `main` ← `claude/bugun-kisayollar` ← `claude/ft-anlatim-gizle`.
 
 ## Sıradaki adım
-1. Onaylananlar, ayrı dallarda: B4 (Bugün üstü: "A · Kısayol şeridi" seçildi) ve F.T. time
-   gizliyken Tanıtım turu/Rehber anlatımı ile İlerleme'deki odak kutularının gizlenmesi.
-   `main`'e birleştirme ayrıca sorulur.
-2. 2. aşama dalları ve kanıt dalları (`claude/kanit-testleri-main`, `claude/kanit-testleri-uc`)
+1. Yayından sonra canlı sitede kontrol (GitHub yayın kaydı).
+2. Açık soru (sorulmadı): Ayarlar'daki "ARKA PLAN" kartı (pil/bildirim) ve "GELİŞMİŞ >
+   Sayaç testi" de yalnız sayaçla ilgili. Arka plan bildirim sorunu kapsam dışı olduğu için
+   dokunulmadı.
+3. 2. aşama dalları ve kanıt dalları (`claude/kanit-testleri-main`, `claude/kanit-testleri-uc`)
    silinebilir (içerikleri `main`'de ya da artık gereksiz). Bu ortamdan dal silinemiyor (403).
 
 ## Kanıt testleri (A9)

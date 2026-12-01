@@ -1,5 +1,6 @@
 library;
 
+import 'package:app/core/gizli_ozellikler.dart';
 import 'package:flutter/material.dart';
 
 /// Tek bir tanıtım slaytının içeriği.
@@ -26,6 +27,9 @@ class TanitimSlayti {
 class TanitimTuruEkrani extends StatefulWidget {
   const TanitimTuruEkrani({super.key});
 
+  /// Turdaki slayt sayısı (F.T. time gizliyse onun slaytı yok).
+  static int get slaytSayisi => _TanitimTuruEkraniState._slaytlar.length;
+
   @override
   State<TanitimTuruEkrani> createState() => _TanitimTuruEkraniState();
 }
@@ -36,7 +40,7 @@ class _TanitimTuruEkraniState extends State<TanitimTuruEkrani> {
 
   static const List<TanitimSlayti> _slaytlar = [
     TanitimSlayti(
-      baslik: '1. Akıllı Planlama & Tekrar Sistemi (R0–R4)',
+      baslik: 'Akıllı Planlama & Tekrar Sistemi (R0–R4)',
       altBaslik: 'Soru Merkezli Döngü & Aralıklı Tekrar',
       ikon: Icons.event_repeat,
       renk: Colors.purple,
@@ -48,19 +52,21 @@ class _TanitimTuruEkraniState extends State<TanitimTuruEkrani> {
       ],
       ozet: 'Tekrar aralıklarını ezberlemenize gerek yok, sistem sizin yerinize yönetir.',
     ),
+    // F.T. time gizliyken anlatılmaz (27 Kasım 2026 kullanıcı kararı).
+    if (ftTimeAcik)
+      TanitimSlayti(
+        baslik: 'F.T. Time (Odak Sayacı)',
+        altBaslik: 'Bloklarla Odaklı Çalışma',
+        ikon: Icons.timer_outlined,
+        renk: Colors.indigo,
+        maddeler: [
+          '⏱️ Blok Presetleri: Klasik Pomodoro (25/5 dk) veya derin çalışma (50/10 dk) bloklarını tek dokunuşla başlat.',
+          '⏸️ Molalar: Kısa ve uzun molalar sayaçta sırayla gelir.',
+        ],
+        ozet: 'Süreyi sayaç tutar; sen konuya odaklan.',
+      ),
     TanitimSlayti(
-      baslik: '2. F.T. Time (Odak Sayacı)',
-      altBaslik: 'Bloklarla Odaklı Çalışma',
-      ikon: Icons.timer_outlined,
-      renk: Colors.indigo,
-      maddeler: [
-        '⏱️ Blok Presetleri: Klasik Pomodoro (25/5 dk) veya derin çalışma (50/10 dk) bloklarını tek dokunuşla başlat.',
-        '⏸️ Molalar: Kısa ve uzun molalar sayaçta sırayla gelir.',
-      ],
-      ozet: 'Süreyi sayaç tutar; sen konuya odaklan.',
-    ),
-    TanitimSlayti(
-      baslik: '3. Deneme Analizi & Özel Defterler',
+      baslik: 'Deneme Analizi & Özel Defterler',
       altBaslik: 'A–F Hata Sınıfları, Çeldirici Bankası & Skorlar',
       ikon: Icons.assignment_outlined,
       renk: Colors.teal,
@@ -73,7 +79,7 @@ class _TanitimTuruEkraniState extends State<TanitimTuruEkrani> {
       ozet: '"Emin işaretleyip yanlış yaptığın" sorular en tehlikeli kör noktalardır; aynı gün Çeldirici Bankası\'na işlenir.',
     ),
     TanitimSlayti(
-      baslik: '4. Sınav Provası & Stratejiler',
+      baslik: 'Sınav Provası & Stratejiler',
       altBaslik: '135 Dk Gerçek Saat Provası',
       ikon: Icons.timer,
       renk: Colors.deepOrange,
@@ -84,7 +90,7 @@ class _TanitimTuruEkraniState extends State<TanitimTuruEkrani> {
       ozet: 'Sınav gününü önceden aynı süre ve düzenle prova et.',
     ),
     TanitimSlayti(
-      baslik: '5. İlerleme, Çalışma Grubu & Bulut',
+      baslik: 'İlerleme, Çalışma Grubu & Bulut',
       altBaslik: 'Haftalık Özet, Grup Puanı & Eşitleme',
       ikon: Icons.groups_outlined,
       renk: Colors.blue,
@@ -161,7 +167,7 @@ class _TanitimTuruEkraniState extends State<TanitimTuruEkrani> {
 
                         // Başlık ve Alt Başlık
                         Text(
-                          slayt.baslik,
+                          '${index + 1}. ${slayt.baslik}',
                           textAlign: TextAlign.center,
                           style: tema.textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.w900,
