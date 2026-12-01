@@ -67,6 +67,7 @@ class TelafiPlani {
 /// [gunlukYeniKonuSiniri] veya [gunlukTekrarSiniri] 0 ya da eksiyse sınırsız sayılır.
 TelafiPlani telafiPlaniHesapla({
   required List<Calisma> calismalar,
+  bool Function(Calisma c)? tekrarli,
   required DateTime bugun,
   required DateTime sonGun,
   DateTime? sinavTarihi,
@@ -106,8 +107,13 @@ TelafiPlani telafiPlaniHesapla({
   // 2) Geciken tekrarlar (sınav tarihi yoksa tekrar da yok).
   if (sinavTarihi == null) return TelafiPlani(yeniGunler: yeniGunler);
   final ekErtelemeler = <int, ({int no, int gun})>{};
+  // Tekrar planı kapalı konuların çalışmaları tekrar üretmez (1 Aralık 2026).
+  List<Calisma> tekrarOlanlar(List<Calisma> liste) {
+    final suz = tekrarli;
+    return suz == null ? liste : liste.where(suz).toList();
+  }
   final once = tekrarlariHesapla(
-    calismalar: calismalar,
+    calismalar: tekrarOlanlar(calismalar),
     sinavTarihi: sinavTarihi,
     bugun: g,
     gunlukSinir: gunlukTekrarSiniri,
@@ -124,7 +130,7 @@ TelafiPlani telafiPlaniHesapla({
     ekErtelemeler: ekErtelemeler,
   );
   final sonra = tekrarlariHesapla(
-    calismalar: taslak.uygula(calismalar),
+    calismalar: tekrarOlanlar(taslak.uygula(calismalar)),
     sinavTarihi: sinavTarihi,
     bugun: g,
     gunlukSinir: gunlukTekrarSiniri,

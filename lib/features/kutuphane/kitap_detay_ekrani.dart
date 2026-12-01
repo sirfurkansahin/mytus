@@ -147,7 +147,9 @@ class _KitapDetayEkraniState extends State<KitapDetayEkrani> {
                   children: [
                     Text(
                       hemenBugunCalistim
-                          ? 'Tekrar Zincirini Başlat'
+                          ? (depo.tekrarPlaniAcik
+                              ? 'Tekrar Zincirini Başlat'
+                              : 'Bugün Çalıştım')
                           : 'Takvime Planla',
                       style: Theme.of(sheetCtx).textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w800,
@@ -228,7 +230,9 @@ class _KitapDetayEkraniState extends State<KitapDetayEkrani> {
           ..showSnackBar(
             SnackBar(
               content: Text(
-                'Harika! "${bolum.ad}" tamamlandı ve aralıklı tekrar zinciri (R0–R4) bugünden planlandı.',
+                depo.tekrarPlaniVar(secilenKonuId)
+                    ? 'Harika! "${bolum.ad}" tamamlandı ve aralıklı tekrar zinciri (R0–R4) bugünden planlandı.'
+                    : 'Harika! "${bolum.ad}" tamamlandı; konu bugün çalışıldı olarak işaretlendi.',
               ),
               duration: const Duration(seconds: 3),
             ),
@@ -932,14 +936,14 @@ class _KitapDetayEkraniState extends State<KitapDetayEkrani> {
                               _bolumuTakvimeBagla(depo, kitap, siradaki, hemenBugunCalistim: true);
                             }
                           },
-                          itemBuilder: (_) => const [
+                          itemBuilder: (_) => [
                             PopupMenuItem(
                               value: 'zincir',
                               child: Row(
                                 children: [
-                                  Icon(Icons.replay_circle_filled, size: 18, color: Colors.teal),
-                                  SizedBox(width: 8),
-                                  Text('Bugün Çalıştım & Tekrar Başlat'),
+                                  const Icon(Icons.replay_circle_filled, size: 18, color: Colors.teal),
+                                  const SizedBox(width: 8),
+                                  Text(_zincirEtiketi(depo)),
                                 ],
                               ),
                             ),
@@ -1256,14 +1260,14 @@ class _BolumKarti extends StatelessWidget {
                   onTekrarBaslat();
                 }
               },
-              itemBuilder: (_) => const [
+              itemBuilder: (_) => [
                 PopupMenuItem(
                   value: 'zincir',
                   child: Row(
                     children: [
-                      Icon(Icons.replay_circle_filled, size: 18, color: Colors.teal),
-                      SizedBox(width: 8),
-                      Text('Bugün Çalıştım & Tekrar Başlat'),
+                      const Icon(Icons.replay_circle_filled, size: 18, color: Colors.teal),
+                      const SizedBox(width: 8),
+                      Text(_zincirEtiketi(DepoKapsami.of(context))),
                     ],
                   ),
                 ),
@@ -1408,3 +1412,9 @@ class _HizliNotKarti extends StatelessWidget {
     );
   }
 }
+
+/// "Bugün çalıştım" eyleminin adı: tekrar planı kapalıysa tekrar başlatılmaz
+/// (1 Aralık 2026 kullanıcı kararı).
+String _zincirEtiketi(PlanDeposu depo) => depo.tekrarPlaniAcik
+    ? 'Bugün Çalıştım & Tekrar Başlat'
+    : 'Bugün Çalıştım';

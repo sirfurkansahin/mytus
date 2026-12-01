@@ -96,8 +96,12 @@ class _KonuEkraniState extends State<KonuEkrani> with WidgetsBindingObserver {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
-            content: Text('Güzel! Tekrarların bugünden itibaren planlandı.'),
+          SnackBar(
+            content: Text(
+              _depo.tekrarPlaniVar(widget.konuId)
+                  ? 'Güzel! Tekrarların bugünden itibaren planlandı.'
+                  : 'Güzel! Bugün çalışıldı olarak işaretlendi.',
+            ),
           ),
         );
     }
@@ -234,9 +238,11 @@ class _KonuEkraniState extends State<KonuEkrani> with WidgetsBindingObserver {
             ),
           ] else
             Text(
-              depo.sinavTarihi == null
-                  ? 'Tekrar günleri için sınav tarihi gerekli (Bugün sekmesi).'
-                  : 'Bu çalışma için tekrar günü kalmadı.',
+              !depo.tekrarPlaniVar(c.konuId)
+                  ? 'Tekrar planı kapalı.'
+                  : depo.sinavTarihi == null
+                      ? 'Tekrar günleri için sınav tarihi gerekli (Bugün sekmesi).'
+                      : 'Bu çalışma için tekrar günü kalmadı.',
               style: tema.textTheme.bodySmall?.copyWith(color: soluk),
             ),
           if (!c.tamam) ...[
@@ -325,8 +331,27 @@ class _KonuEkraniState extends State<KonuEkrani> with WidgetsBindingObserver {
               ),
             ),
           ),
-          const SizedBox(height: 16),
-          if (calismalar.isEmpty)
+          const SizedBox(height: 12),
+          // Tekrar planı konu konu kapatılabilir (1 Aralık 2026 kullanıcı kararı).
+          SwitchListTile(
+            key: const ValueKey('konu_tekrar_plani'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Bu konu için tekrar planı'),
+            subtitle: Text(
+              !depo.tekrarPlaniAcik
+                  ? 'Tekrar planı Ayarlar\'dan tümüyle kapalı.'
+                  : konu.tekrarKapali
+                      ? 'Kapalı: bu konunun tekrarları hiçbir yerde görünmez. '
+                          'Yapılmış tekrarlar silinmedi; açınca kaldığı yerden döner.'
+                      : 'Açık: "Çalıştım" deyince tekrar günleri kurulur.',
+            ),
+            value: !konu.tekrarKapali,
+            onChanged: depo.tekrarPlaniAcik
+                ? (acik) => depo.konuTekrarPlaniAyarla(konu.id, acik)
+                : null,
+          ),
+          const SizedBox(height: 4),
+          if (calismalar.isEmpty && depo.tekrarPlaniVar(konu.id))
             _kart(
               context,
               child: Column(

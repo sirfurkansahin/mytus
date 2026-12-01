@@ -306,6 +306,21 @@ class AyarlarEkrani extends StatelessWidget {
               if (v != null) depo.gunlukYeniKonuSinirBelirle(v);
             },
           ),
+          // Tekrar planı isteğe bağlı (1 Aralık 2026 kullanıcı kararı).
+          SwitchListTile(
+            key: const ValueKey('ayar_tekrar_plani'),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+            title: const Text('Tekrar planı'),
+            subtitle: Text(
+              depo.tekrarPlaniAcik
+                  ? 'Çalıştığın konulara R1–R4 tekrar günleri kurulur. '
+                      'İstersen konu konu da kapatabilirsin.'
+                  : 'Kapalı: tekrarlar hiçbir yerde görünmez. Yapılmış '
+                      'tekrarlar silinmedi; açınca kaldığı yerden döner.',
+            ),
+            value: depo.tekrarPlaniAcik,
+            onChanged: depo.tekrarPlaniAyarla,
+          ),
           AyarSatiri(
             baslik: 'Günlük tekrar sınırı',
             altYazi: 'Bir güne bundan fazla tekrar düşmez, fazlası ertesi güne kayar',
