@@ -145,6 +145,13 @@ class RehberEkrani extends StatelessWidget {
                 'O güne düşen 11. ve sonraki tekrarlar otomatik olarak ertesi güne ötelenir. '
                 'Bu sınırı Ayarlar ekranından 3 ila 30 arasında değiştirebilirsiniz.',
           ),
+          _SoruCevapKart(
+            soru: 'Tekrar planını kapatabilir miyim?',
+            cevap: 'Evet. Ayarlar > Plan > "Tekrar planı" anahtarı tüm tekrarları kapatır; '
+                'bir konunun ekranındaki "Bu konu için tekrar planı" anahtarı yalnız o konununkini. '
+                'Kapalıyken tekrarlar hiçbir yerde görünmez ve günlük sınıra sayılmaz. '
+                'Yapılmış tekrarlar silinmez; yeniden açınca plan kaldığı yerden döner.',
+          ),
           const SizedBox(height: 14),
 
           // Bölüm 3: F.T. Time. Sayaç gizliyken anlatılmaz (27 Kasım 2026 kullanıcı kararı).

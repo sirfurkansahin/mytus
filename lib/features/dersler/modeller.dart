@@ -57,6 +57,7 @@ class Konu {
     required this.dersId,
     required this.ad,
     this.not = '',
+    this.tekrarKapali = false,
   });
 
   final int id;
@@ -66,11 +67,17 @@ class Konu {
   /// Kullanıcının özel notu. Hiçbir zaman paylaşılmaz.
   final String not;
 
-  Konu kopya({String? ad, String? not}) => Konu(
+  /// Bu konunun tekrar planı (R0–R4) kapalı mı? (1 Aralık 2026 kararı:
+  /// tekrar planı isteğe bağlı.) Kapalıyken tekrar kayıtları silinmez,
+  /// yalnız gösterilmez; açınca plan kaldığı yerden döner.
+  final bool tekrarKapali;
+
+  Konu kopya({String? ad, String? not, bool? tekrarKapali}) => Konu(
         id: id,
         dersId: dersId,
         ad: ad ?? this.ad,
         not: not ?? this.not,
+        tekrarKapali: tekrarKapali ?? this.tekrarKapali,
       );
 
   Map<String, Object?> toJson() => {
@@ -78,6 +85,8 @@ class Konu {
         'dersId': dersId,
         'ad': ad,
         'not': not,
+        // Yalnız kapalıyken yazılır: mevcut kayıtların biçimi değişmesin.
+        if (tekrarKapali) 'tekrarKapali': true,
       };
 
   static Konu? fromJson(Object? veri) {
@@ -89,6 +98,12 @@ class Konu {
     if (id is! int || dersId is! int || ad is! String || ad.isEmpty) {
       return null;
     }
-    return Konu(id: id, dersId: dersId, ad: ad, not: not is String ? not : '');
+    return Konu(
+      id: id,
+      dersId: dersId,
+      ad: ad,
+      not: not is String ? not : '',
+      tekrarKapali: veri['tekrarKapali'] == true,
+    );
   }
 }

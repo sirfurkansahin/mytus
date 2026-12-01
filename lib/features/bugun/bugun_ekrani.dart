@@ -77,9 +77,10 @@ class BugunEkrani extends StatelessWidget {
     final siradakiKonuId = siradakiCalisma?.konuId ?? siradakiTekrar?.konuId;
     final siradakiKonu = siradakiKonuId != null ? depo.konuBul(siradakiKonuId) : null;
     final siradakiDers = siradakiKonu != null ? depo.dersBul(siradakiKonu.dersId) : null;
+    // R0 akşam tekrarı yalnız tekrar planı açık konular için (1 Aralık 2026).
     final bugunTamamKonular = [
       for (final c in bugunCalismalari)
-        if (c.tamam)
+        if (c.tamam && depo.tekrarPlaniVar(c.konuId))
           if (depo.konuBul(c.konuId) case final k?) k.ad,
     ];
     final yarinCalismaSayisi = [
@@ -415,15 +416,15 @@ class BugunEkrani extends StatelessWidget {
                   color: Colors.green.withValues(alpha: 0.35),
                 ),
               ),
-              child: const Row(
+              child: Row(
                 children: [
-                  Icon(Icons.task_alt_rounded, color: Colors.green, size: 26),
-                  SizedBox(width: 12),
+                  const Icon(Icons.task_alt_rounded, color: Colors.green, size: 26),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        const Text(
                           'Tebrikler! Günün tüm görevleri tamamlandı.',
                           style: TextStyle(
                             fontWeight: FontWeight.w800,
@@ -431,11 +432,14 @@ class BugunEkrani extends StatelessWidget {
                             color: Colors.green,
                           ),
                         ),
-                        SizedBox(height: 2),
-                        Text(
-                          'Zihnini dinlendir, akşam uyumadan önce R0 tekrarını unutma.',
-                          style: TextStyle(fontSize: 12),
-                        ),
+                        // R0 hatırlatması yalnız tekrar planı olan konu varsa.
+                        if (bugunTamamKonular.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          const Text(
+                            'Zihnini dinlendir, akşam uyumadan önce R0 tekrarını unutma.',
+                            style: TextStyle(fontSize: 12),
+                          ),
+                        ],
                       ],
                     ),
                   ),

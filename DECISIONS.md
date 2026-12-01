@@ -57,7 +57,7 @@ Kullanici onayli kurallar ve TUS Birincilik ve Maksimum Bilissel Performans Rapo
 | Konu | Karar |
 |---|---|
 | Her yerlestirme kendi serisi | Bir konu birden fazla gune yerlestirilebilir; her yerlestirme ("Calisma") kendi tekrar serisine sahiptir ("Tur 1/3, Tur 2/3, Tur 3/3"). Tur numarasi = ayni konunun yerlestirmeleri arasinda tarih sirasi. (ONAYLI) |
-| "Calistim" | Yerlestirmenin gunu bugune cekilir ve tekrar zinciri BUGUNDEN baslar. Geri alinabilir (yapilan tekrar kayitlari da silinir). (ONAYLI) |
+| "Calistim" | Yerlestirmenin gunu bugune cekilir ve tekrar zinciri BUGUNDEN baslar. Geri alinabilir (yapilan tekrar kayitlari da silinir). (ONAYLI) **(Değişti, 1 Aralık 2026:** konunun ya da genel tekrar planı kapalıysa tekrar zinciri kurulmaz; bkz. en son bölüm.) |
 | R0 (Aksam tekrari) | Bugun en az 1 konu "Calistim" olarak isaretlendiginde Bugun ekraninda **"R0 · Aksam uyku oncesi beyaz sayfa tekrari"** hatirlatma karti gosterilir (uyku sirasinda hipokampal-neokortikal pekistirme oncesi 15-20 dk). (ONAYLI - 3 Kasim 2026) **(Değişti, 25 Kasım 2026:** uyku/beyin açıklaması kaldırıldı; kart "R0 · Akşam beyaz sayfa tekrarı" adıyla kalır.) |
 | Tekrar gunleri (R1–R4) | Asagidaki R1–R4 tablosu; sinava kalan gun, ilk calismanin gununden hesaplanir. Tablodaki satirlar arasi degerlerde en yakin ALT satir kullanilir; 7 gunden azda 7 gunluk satir. (ONAYLI - 3 Kasim 2026) |
 | Gecikme kaymasi | Bir tekrar gec yapilirsa sonrakiler ayni gun sayisi kadar kayar (ornek: 1. tekrar 2 gun gec yapilirsa sonrakiler de 2 gun gecikir). Tekrarlar saklanmaz, taban tarih + birikmis gecikmeden TURETILIR. (ONAYLI) |
@@ -235,3 +235,10 @@ Denetim raporundaki karar sorularına kullanıcının cevapları. Bu bölüm, a�
 | Diğer bulgular | A4, A5, A6, A8, C4, B1, B2, B5, A9, A11 düzeltilir; B4 (Bugün ekranı simgeleri) için önce taslak gösterilir. |
 | Kayıt sürümü | Kayıt biçimi sürüm 2: tanınmayan alanlar korunur (eski/yeni sürüm geçişinde veri silinmesin diye). |
 | Bulut eşitleme | Gönderilemeyen bölümler cihazda saklanır; bulut okunamazsa "boş" sayılmaz; cihazda ve hesapta farklı veri varsa sorulur, seçilmeyen taraf yedeklenir ve Ayarlar > hesap kartından geri getirilebilir. Aktif çalışma grubu hesapla birlikte eşitlenir. |
+
+## Tekrar Planı İsteğe Bağlı (1 Aralık 2026 - Kullanıcı Kararı)
+| Konu | Karar |
+|---|---|
+| Tekrar planı | İsteğe bağlı. İki anahtar birlikte: Ayarlar > Plan > "Tekrar planı" (tümü) ve her konunun ekranında "Bu konu için tekrar planı". İkisi de başta açık; mevcut kullanıcılarda da açık kalır. |
+| Kapatınca | O konunun (ya da tüm konuların) R0–R4 tekrarları hiçbir yerde oluşmaz ve görünmez (Bugün, Takvim, konu ekranı, telafi planı); günlük tekrar sınırına sayılmaz. |
+| Eski kayıtlar | Yapılmış tekrar kayıtları silinmez, gizlenir; yeniden açınca plan kaldığı yerden döner (o arada günü geçen tekrarlar "geciken" görünür). İlerleme'deki geçmiş tekrar sayıları yapılmış tekrarları saymaya devam eder. |

@@ -56,6 +56,11 @@ class PlanDeposu extends ChangeNotifier {
   /// Son çalışılan dersin adı çalışma grubunda gösterilsin mi? Varsayılan
   /// KAPALI (25 Kasım 2026 kararı: paylaşım isteğe bağlı).
   bool sonDersPaylas = false;
+
+  /// Tekrar planı (R0–R4) genel anahtarı. Varsayılan AÇIK (1 Aralık 2026
+  /// kararı: tekrar planı isteğe bağlı; ayrıca konu konu kapatılabilir).
+  /// Kapalıyken tekrar kayıtları silinmez, yalnız hiçbir yerde gösterilmez.
+  bool tekrarPlaniAcik = true;
   bool karsilamaTamam = false;
   bool misafirModu = false;
   MufredatTuru mufredatTuru = MufredatTuru.speetus;
@@ -194,6 +199,7 @@ class PlanDeposu extends ChangeNotifier {
       sinavTarihi = tarih is String ? tarihCoz(tarih) : null;
       aktifGrupId = veri['aktifGrupId'] as String?;
       sonDersPaylas = veri['sonDersPaylas'] == true;
+      tekrarPlaniAcik = veri['tekrarPlaniAcik'] != false;
       karsilamaTamam = veri['karsilamaTamam'] == true;
       misafirModu = veri['misafirModu'] == true;
       final temaAdi = veri['temaSecimi'];
@@ -394,6 +400,7 @@ class PlanDeposu extends ChangeNotifier {
         'sinavTarihi': sinavTarihi == null ? null : tarihAnahtari(sinavTarihi!),
         'aktifGrupId': aktifGrupId,
         'sonDersPaylas': sonDersPaylas,
+        'tekrarPlaniAcik': tekrarPlaniAcik,
         'temaSecimi': temaSecimi.name,
         'mufredatTuru': mufredatTuru.name,
         'dersler': [for (final d in _dersler) d.toJson()],
@@ -677,12 +684,23 @@ class PlanDeposu extends ChangeNotifier {
     return en;
   }
 
-  /// Tüm tekrarlar (sınav tarihi seçilmediyse boş).
+  /// Bu konunun tekrar planı var mı? (Genel anahtar açık ve konuda kapalı değil.)
+  bool tekrarPlaniVar(int konuId) =>
+      tekrarPlaniAcik && !(konuBul(konuId)?.tekrarKapali ?? false);
+
+  /// Tekrarı olan çalışmalar: tekrar planı kapalı konuların çalışmaları
+  /// tekrar üretmez, günlük tekrar sınırına da sayılmaz.
+  List<Calisma> get _tekrarliCalismalar => [
+        for (final c in _calismalar)
+          if (tekrarPlaniVar(c.konuId)) c,
+      ];
+
+  /// Tüm tekrarlar (sınav tarihi seçilmediyse veya tekrar planı kapalıysa boş).
   List<TekrarOgesi> tekrarlar(DateTime bugun) {
     final sinav = sinavTarihi;
-    if (sinav == null) return const [];
+    if (sinav == null || !tekrarPlaniAcik) return const [];
     return tekrarlariHesapla(
-      calismalar: _calismalar,
+      calismalar: _tekrarliCalismalar,
       sinavTarihi: sinav,
       bugun: bugun,
       gunlukSinir: etkinTekrarSiniri(bugun),
@@ -877,6 +895,7 @@ class PlanDeposu extends ChangeNotifier {
     final g = gunBasi(bugun);
     return telafiPlaniHesapla(
       calismalar: _calismalar,
+      tekrarli: (c) => tekrarPlaniVar(c.konuId),
       bugun: g,
       sonGun: enGecGun(g),
       sinavTarihi: sinavTarihi,
@@ -903,6 +922,7 @@ class PlanDeposu extends ChangeNotifier {
     final sinav = sinavTarihi;
     if (i < 0 || sinav == null || no < 1) return false;
     final c = _calismalar[i];
+    if (!tekrarPlaniVar(c.konuId)) return false;
     if (!c.tamam || c.tekrarKaydi(no) != null) return false;
     if (no > tekrarGunleri(gunFarki(sinav, c.tarih)).length) return false;
     for (var onceki = 1; onceki < no; onceki++) {
@@ -967,6 +987,23 @@ class PlanDeposu extends ChangeNotifier {
     _degisti();
   }
 
+  /// Tekrar planını tümüyle açar/kapatır. Kayıtlar silinmez.
+  void tekrarPlaniAyarla(bool acik) {
+    if (tekrarPlaniAcik == acik) return;
+    tekrarPlaniAcik = acik;
+    _degisti();
+  }
+
+  /// Bir konunun tekrar planını açar/kapatır. Kayıtlar silinmez.
+  bool konuTekrarPlaniAyarla(int konuId, bool acik) {
+    final i = _konular.indexWhere((k) => k.id == konuId);
+    if (i < 0) return false;
+    if (_konular[i].tekrarKapali == !acik) return true;
+    _konular[i] = _konular[i].kopya(tekrarKapali: !acik);
+    _degisti();
+    return true;
+  }
+
   /// Son çalışılan dersin grupta gösterilmesini açar/kapatır.
   void sonDersPaylasimiAyarla(bool acik) {
     if (sonDersPaylas == acik) return;
@@ -994,6 +1031,7 @@ class PlanDeposu extends ChangeNotifier {
   Future<void> tumVerileriSifirla() async {
     _bilinmeyenAlanlar = {};
     sonDersPaylas = false;
+    tekrarPlaniAcik = true;
     _sonId = 0;
     _dersler.clear();
     _konular.clear();

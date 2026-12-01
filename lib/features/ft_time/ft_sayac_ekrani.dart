@@ -118,7 +118,8 @@ class _FtSayacEkraniState extends State<FtSayacEkrani>
       context,
       baslik: 'Konuyu çalıştım olarak işaretleyeyim mi?',
       metin: '"${konu.ad}" için ${ozet.tamamlananDongu} döngü '
-          '(${ozet.dakika} dk) tamamladın. İşaretlersen tekrarların bugünden başlar.',
+          '(${ozet.dakika} dk) tamamladın.'
+          '${depo.tekrarPlaniVar(konuId) ? ' İşaretlersen tekrarların bugünden başlar.' : ''}',
       eylem: 'Evet, işaretle',
     );
     if (evet) depo.konuCalistimIsaretle(konuId, gunBasi(DateTime.now()));

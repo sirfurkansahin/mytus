@@ -1,6 +1,6 @@
 # HANDOFF.md: Devir notu
 
-Son guncelleme: 1 Aralık 2026, Claude (2. aşama, B4 ve F.T. time gizleme `main`'de; PR #22 ve #23).
+Son guncelleme: 1 Aralık 2026, Claude (2. aşama, B4, F.T. time gizleme ve "tekrar planı isteğe bağlı" `main`'de; PR #22, #23, #24).
 
 ## Durum
 - **27 Kasım 2026, GitHub temizliği (`model2/github-temizlik`, PR #21 ile `main`'de):**
@@ -40,6 +40,12 @@ GitHub Pages yayın kaydı: `eae31a5`, 1 Aralık 2026 01:41 UTC (deploy işi ba�
 | `claude/ft-anlatim-gizle` | F.T. time gizliyken Tanıtım turu slaytı, Rehber bölümü ve ilk gün adımı, İlerleme'deki Odak / Biten döngü / Odak süresi kutuları, odak grafiği, derslere göre odak listesi, haftalık özetteki odak satırı ve Ayarlar'daki "F.T. TIME" bölümü gösterilmiyor; numaralar ve slayt sayısı kendiliğinden ayarlanıyor | #115 geçti (221 test) |
 
 Zincir: `main` ← `claude/bugun-kisayollar` ← `claude/ft-anlatim-gizle`.
+
+## 1 Aralık 2026, tekrar planı isteğe bağlı (PR #24 ile `main`'de, kullanıcının 1 Aralık onayıyla)
+
+| Dal | İçerik | CI |
+|---|---|---|
+| `claude/tekrar-plani-istege-bagli` | Kullanıcı kararı (1 Aralık 2026): tekrar planı isteğe bağlı. Ayarlar > Plan > "Tekrar planı" (tümü) + konu ekranında "Bu konu için tekrar planı"; ikisi de başta açık. Kapalıyken R0–R4 tekrarları hiçbir yerde oluşmaz/görünmez, günlük sınıra sayılmaz; yapılmış kayıtlar silinmez, açınca döner. Konu kaydında `tekrarKapali` yalnız kapalıyken yazılır; genel anahtar `ayarlar` bölümüyle eşitlenir | #118 geçti (227 test) |
 
 ## Sıradaki adım
 1. Yayından sonra canlı sitede kontrol (GitHub yayın kaydı).

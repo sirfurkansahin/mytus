@@ -156,7 +156,12 @@ Future<void> calismaEylemleri(
   switch (secim) {
     case 'calistim':
       depo.calistim(calisma.id, bugun);
-      _mesaj(context, 'Güzel! Tekrarların bugünden itibaren planlandı.');
+      _mesaj(
+        context,
+        depo.tekrarPlaniVar(calisma.konuId)
+            ? 'Güzel! Tekrarların bugünden itibaren planlandı.'
+            : 'Güzel! Bugün çalışıldı olarak işaretlendi.',
+      );
     case 'geriAl':
       depo.calismaGeriAl(calisma.id);
     case 'bugune':
