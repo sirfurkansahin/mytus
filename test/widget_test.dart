@@ -389,8 +389,13 @@ void ftTestleri() {
     await tester.tap(find.byTooltip('Ayarlar'));
     await tester.pumpAndSettle();
     expect(find.text('Tur sayısı'), findsOneWidget);
+    // "Tekrar planı" anahtarı (1 Aralık 2026) sınır satırını biraz aşağı itti.
+    await tester.scrollUntilVisible(find.text('Günlük tekrar sınırı'), 100);
     expect(find.text('Günlük tekrar sınırı'), findsOneWidget);
+    expect(find.byKey(const ValueKey('ayar_tekrar_plani')), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Tur sayısı'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Tur sayısı'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '3');
