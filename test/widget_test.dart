@@ -1,3 +1,4 @@
+import 'package:app/core/gizli_ozellikler.dart';
 import 'package:app/core/tarih.dart';
 import 'package:app/core/veri_kaydi.dart';
 import 'package:app/features/dersler/hazir_dersler.dart';
@@ -5,6 +6,7 @@ import 'package:app/features/dersler/modeller.dart';
 import 'package:app/features/dersler/plan_deposu.dart';
 import 'package:app/features/ft_time/ft_ekrani.dart';
 import 'package:app/features/ft_time/ft_kontrol.dart';
+import 'package:app/features/rehber/tanitim_turu_ekrani.dart';
 import 'package:app/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -431,7 +433,8 @@ void ilerlemeTestleri() {
     await tester.tap(find.byTooltip('İlerleme'));
     await tester.pumpAndSettle();
     expect(find.text('Bu hafta'), findsOneWidget);
-    expect(find.text('Biten döngü'), findsOneWidget);
+    // F.T. time gizliyken döngü ve odak kutuları gösterilmez (27 Kasım 2026).
+    expect(find.text('Biten döngü'), ftTimeAcik ? findsOneWidget : findsNothing);
     expect(find.text('25 dk'), findsWidgets);
     expect(find.text(ilkDers.ad), findsOneWidget);
     // Seçenek C: haftanın puanı konu (10) ve sorudan (1) gelir; 25 dakikalık
@@ -575,10 +578,12 @@ void rehberTestleri() {
     await tester.pumpAndSettle();
 
     expect(find.text('Kullanım Rehberi & SSS'), findsOneWidget);
-    expect(find.text('Tanıtım Turunu Başlat (5 Slayt)'), findsOneWidget);
+    final turDugmesi =
+        'Tanıtım Turunu Başlat (${TanitimTuruEkrani.slaytSayisi} Slayt)';
+    expect(find.text(turDugmesi), findsOneWidget);
 
     // Tanıtım turunu başlat
-    await tester.tap(find.text('Tanıtım Turunu Başlat (5 Slayt)'));
+    await tester.tap(find.text(turDugmesi));
     await tester.pumpAndSettle();
 
     expect(find.text('1. Akıllı Planlama & Tekrar Sistemi (R0–R4)'), findsOneWidget);

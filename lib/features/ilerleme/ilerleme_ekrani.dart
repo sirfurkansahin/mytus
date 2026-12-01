@@ -1,4 +1,5 @@
-﻿import 'package:app/core/tarih.dart';
+﻿import 'package:app/core/gizli_ozellikler.dart';
+import 'package:app/core/tarih.dart';
 import 'package:app/features/dersler/plan_deposu.dart';
 import 'package:app/features/denemeler/denemeler_ekrani.dart';
 import 'package:app/features/denemeler/modeller.dart';
@@ -38,8 +39,7 @@ class _IlerlemeEkraniState extends State<IlerlemeEkrani> {
     final metin = '''
 🎯 MY TUS · Haftalık Çalışma Raporu
 📅 Sınav: ${tarihYaz(sinav)} ($kalan gün kaldı)
-⏱️ Odak Süresi: ${ozet.odakDakika ~/ 60} sa ${ozet.odakDakika % 60} dk
-📚 Tamamlanan Konu: ${genel.calisilanKonu}/${genel.toplamKonu} (%${genel.yuzde})
+${ftTimeAcik ? '⏱️ Odak Süresi: ${ozet.odakDakika ~/ 60} sa ${ozet.odakDakika % 60} dk\n' : ''}📚 Tamamlanan Konu: ${genel.calisilanKonu}/${genel.toplamKonu} (%${genel.yuzde})
 🔄 Toplam Tekrar: ${genel.toplamTekrar}
 📝 Bugün Çözülen Soru: $bugunkuSoru
 📊 Son Deneme: $sonDenemeStr
@@ -128,14 +128,17 @@ class _IlerlemeEkraniState extends State<IlerlemeEkrani> {
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      Expanded(
-                        child: _OzetKutusu(
-                          baslik: 'Odak',
-                          deger: '${ozet.odakDakika ~/ 60} sa ${ozet.odakDakika % 60} dk',
-                          renk: tema.colorScheme.primary,
+                      // Odak süresi yalnız F.T. time açıkken (27 Kasım 2026 kararı).
+                      if (ftTimeAcik) ...[
+                        Expanded(
+                          child: _OzetKutusu(
+                            baslik: 'Odak',
+                            deger: '${ozet.odakDakika ~/ 60} sa ${ozet.odakDakika % 60} dk',
+                            renk: tema.colorScheme.primary,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
+                        const SizedBox(width: 8),
+                      ],
                       Expanded(
                         child: _OzetKutusu(
                           baslik: 'Konu',
@@ -255,17 +258,20 @@ class _IlerlemeEkraniState extends State<IlerlemeEkrani> {
               Expanded(
                 child: _Kutu(deger: '${ozet.calisilanKonu}', etiket: 'Çalışılan konu'),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _Kutu(deger: '${ozet.bitenDongu}', etiket: 'Biten döngü'),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _Kutu(
-                  deger: odakSuresiYaz(ozet.odakDakika),
-                  etiket: 'Odak süresi',
+              // Döngü ve odak süresi yalnız F.T. time açıkken (27 Kasım 2026 kararı).
+              if (ftTimeAcik) ...[
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _Kutu(deger: '${ozet.bitenDongu}', etiket: 'Biten döngü'),
                 ),
-              ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _Kutu(
+                    deger: odakSuresiYaz(ozet.odakDakika),
+                    etiket: 'Odak süresi',
+                  ),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 10),
@@ -316,9 +322,11 @@ class _IlerlemeEkraniState extends State<IlerlemeEkrani> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text(
-                ozet.bos
-                    ? 'Bu hafta henüz kayıt yok. F.T. time ile bir konu seçip odaklan; dersler burada görünür.'
-                    : 'Bu hafta konu seçerek yapılmış odak yok. F.T. time\'da konu seçersen dersler burada görünür.',
+                !ftTimeAcik
+                    ? 'Bu hafta odak kaydı yok.'
+                    : ozet.bos
+                        ? 'Bu hafta henüz kayıt yok. F.T. time ile bir konu seçip odaklan; dersler burada görünür.'
+                        : 'Bu hafta konu seçerek yapılmış odak yok. F.T. time\'da konu seçersen dersler burada görünür.',
                 style: tema.textTheme.bodyMedium?.copyWith(color: soluk),
               ),
             ),

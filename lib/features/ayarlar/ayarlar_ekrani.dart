@@ -355,7 +355,7 @@ class AyarlarEkrani extends StatelessWidget {
             tileColor: tema.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
             leading: const Icon(Icons.slideshow_rounded, color: Colors.deepOrange),
             title: const Text('Görsel Tanıtım Turunu Tekrar İzle'),
-            subtitle: const Text('5 slaytlık görsel özet.'),
+            subtitle: Text('${TanitimTuruEkrani.slaytSayisi} slaytlık görsel özet.'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const TanitimTuruEkrani()),

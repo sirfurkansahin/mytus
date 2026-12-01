@@ -1,7 +1,11 @@
 library;
 
+import 'package:app/core/gizli_ozellikler.dart';
 import 'package:app/features/rehber/tanitim_turu_ekrani.dart';
 import 'package:flutter/material.dart';
+
+/// F.T. time bölümü gösterilmiyorsa sonraki bölüm numaraları bir eksilir.
+const int _ftNo = ftTimeAcik ? 1 : 0;
 
 /// MY TUS Kullanım Rehberi ve Sıkça Sorulan Sorular (SSS) Ekranı.
 /// Adayın tüm modülleri, kuralları ve bilimsel arka planı sade dille öğrenmesini sağlar.
@@ -66,8 +70,8 @@ class RehberEkrani extends StatelessWidget {
                         MaterialPageRoute<void>(builder: (_) => const TanitimTuruEkrani()),
                       ),
                       icon: const Icon(Icons.play_arrow_rounded),
-                      label: const Text(
-                        'Tanıtım Turunu Başlat (5 Slayt)',
+                      label: Text(
+                        'Tanıtım Turunu Başlat (${TanitimTuruEkrani.slaytSayisi} Slayt)',
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ),
@@ -98,8 +102,8 @@ class RehberEkrani extends StatelessWidget {
             soru: 'İlk gün nereden başlamalıyım?',
             cevap: '1. "Dersler" sekmesine gidin, çalışmak istediğiniz konuyu bulun.\n'
                 '2. Konunun içine girip "Takvime ekle" diyerek istediğiniz güne planlayın.\n'
-                '3. "F.T. time" sekmesine geçip 25 dk veya 50 dk sürenizi başlatarak odaklanın.\n'
-                '4. Çalışmanız bitince "Bugün" ekranında o konunun yanındaki "Çalıştım" butonuna dokunun.',
+                '${ftTimeAcik ? '3. "F.T. time" sekmesine geçip 25 dk veya 50 dk sürenizi başlatarak odaklanın.\n' : ''}'
+                '${ftTimeAcik ? 4 : 3}. Çalışmanız bitince "Bugün" ekranında o konunun yanındaki "Çalıştım" butonuna dokunun.',
           ),
           _SoruCevapKart(
             soru: 'R0 Akşam Tekrarı (Beyaz Sayfa) nedir?',
@@ -143,26 +147,28 @@ class RehberEkrani extends StatelessWidget {
           ),
           const SizedBox(height: 14),
 
-          // Bölüm 3: F.T. Time & Nörobiyoloji
-          _KategoriBasligi(
-            ikon: Icons.timer_outlined,
-            baslik: '3. F.T. Time (Odak Sayacı)',
-            renk: Colors.teal,
-          ),
-          _SoruCevapKart(
-            soru: 'Klasik (25 dk) mi yoksa Derin Blok (50 dk) mu seçmeliyim?',
-            cevap: '• Derin Blok (50 dk çalışma, 10 dk mola): Mekanizma zincirleri, ağır '
-                'patofizyoloji veya yeni klinik konular için tavsiye edilir.\n'
-                '• Klasik (25 dk çalışma, 5 dk mola): Hızlı soru çözümü, tablo turu veya '
-                'kart tekrarları için idealdir.\n'
-                'Her iki hazır ayarı da F.T. time ekranından tek dokunuşla seçebilirsiniz.',
-          ),
-          const SizedBox(height: 14),
+          // Bölüm 3: F.T. Time. Sayaç gizliyken anlatılmaz (27 Kasım 2026 kullanıcı kararı).
+          if (ftTimeAcik) ...[
+            _KategoriBasligi(
+              ikon: Icons.timer_outlined,
+              baslik: '3. F.T. Time (Odak Sayacı)',
+              renk: Colors.teal,
+            ),
+            _SoruCevapKart(
+              soru: 'Klasik (25 dk) mi yoksa Derin Blok (50 dk) mu seçmeliyim?',
+              cevap: '• Derin Blok (50 dk çalışma, 10 dk mola): Mekanizma zincirleri, ağır '
+                  'patofizyoloji veya yeni klinik konular için tavsiye edilir.\n'
+                  '• Klasik (25 dk çalışma, 5 dk mola): Hızlı soru çözümü, tablo turu veya '
+                  'kart tekrarları için idealdir.\n'
+                  'Her iki hazır ayarı da F.T. time ekranından tek dokunuşla seçebilirsiniz.',
+            ),
+            const SizedBox(height: 14),
+          ],
 
           // Bölüm 4: Denemeler & Özel Defterler
           _KategoriBasligi(
             ikon: Icons.rule_folder_outlined,
-            baslik: '4. Deneme Analizi & Özel Defterler',
+            baslik: '${_ftNo + 3}. Deneme Analizi & Özel Defterler',
             renk: Colors.deepOrange,
           ),
           _SoruCevapKart(
@@ -193,7 +199,7 @@ class RehberEkrani extends StatelessWidget {
           // Bölüm 5: Sınav Anı Stratejileri
           _KategoriBasligi(
             ikon: Icons.speed,
-            baslik: '5. Sınav Anı Stratejileri',
+            baslik: '${_ftNo + 4}. Sınav Anı Stratejileri',
             renk: Colors.blue,
           ),
           _SoruCevapKart(
