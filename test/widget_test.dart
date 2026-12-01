@@ -446,7 +446,12 @@ void ilerlemeTestleri() {
     await tester.tap(find.byTooltip('Önceki hafta'));
     await tester.pumpAndSettle();
     expect(find.text('Bu hafta'), findsNothing);
-    expect(find.textContaining('henüz kayıt yok'), findsOneWidget);
+    // F.T. time gizliyken boş hafta metni sayaca yönlendirmez (27 Kasım 2026).
+    expect(
+      find.textContaining(ftTimeAcik ? 'henüz kayıt yok' : 'Bu hafta odak kaydı yok.'),
+      findsOneWidget,
+    );
+    if (!ftTimeAcik) expect(find.textContaining('F.T. time'), findsNothing);
 
     await tester.tap(find.byTooltip('Sonraki hafta'));
     await tester.pumpAndSettle();
