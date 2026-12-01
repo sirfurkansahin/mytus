@@ -1,13 +1,10 @@
 import 'dart:convert';
 
-import 'package:app/core/gizli_ozellikler.dart';
 import 'package:app/core/tarih.dart';
 import 'package:app/features/auth/giris_ekrani.dart';
 import 'package:app/features/auth/hesap_karti.dart';
 import 'package:app/features/auth/kimlik_servisi.dart';
 import 'package:app/features/ayarlar/ayar_ogeleri.dart';
-import 'package:app/features/bilissel/bilissel_ekrani.dart';
-import 'package:app/features/kokpit/kokpit_ekrani.dart';
 import 'package:app/features/rehber/rehber_ekrani.dart';
 import 'package:app/features/rehber/tanitim_turu_ekrani.dart';
 import 'package:app/features/dersler/dialoglar.dart';
@@ -134,7 +131,8 @@ class AyarlarEkrani extends StatelessWidget {
       baslik: 'Müfredat tarzını değiştir?',
       metin: 'Mevcut tarzın "${depo.mufredatTuru.baslik}". "${hedef.baslik}" tarzına '
           'geçmek ders ve konu listeni yeni sisteme göre baştan kurar. '
-          'Mevcut çalışma ve not kayıtların sıfırlanır. Devam edilsin mi?',
+          'Mevcut dersler, konular, takvim planı, odak kayıtları ve DENEME '
+          'kayıtların silinir. Devam edilsin mi?',
       eylem: 'Değiştir',
     );
     if (!onay || !context.mounted) return;
@@ -152,12 +150,61 @@ class AyarlarEkrani extends StatelessWidget {
     }
   }
 
+  /// Sınav dönemi seçimi (27 Mart / 22 Ağustos 2027). Tekrar günleri yeni
+  /// tarihe göre yeniden hesaplanır.
+  Future<void> _sinavTarihiSec(BuildContext context, PlanDeposu depo) async {
+    final mevcut = gunBasi(depo.sinavTarihi ?? resmiSinavTarihi);
+    final secim = await showDialog<DateTime>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Hangi TUS dönemine gireceksin?'),
+        children: [
+          for (final t in resmiSinavTarihleri)
+            SimpleDialogOption(
+              key: ValueKey('sinav_donemi_${t.tarih.month}'),
+              onPressed: () => Navigator.of(context).pop(t.tarih),
+              child: Row(
+                children: [
+                  Icon(
+                    gunBasi(t.tarih) == mevcut
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_unchecked,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text('${tarihYaz(t.tarih)} (${t.ad})')),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+    if (secim == null || !context.mounted || gunBasi(secim) == mevcut) return;
+    final sonraki = depo.sinavSonrasiPlanliSayisi(secim);
+    final onay = await onayDialogu(
+      context,
+      baslik: 'Sınav tarihi değişsin mi?',
+      metin: 'Yeni sınav tarihi: ${tarihYaz(secim)}. Tekrar günleri bu tarihe '
+          'göre yeniden hesaplanır.'
+          '${sonraki > 0 ? ' Takviminde bu tarihe veya sonrasına planlanmış '
+              '$sonraki konu var; onları daha erken günlere taşıman gerekir.' : ''}',
+      eylem: 'Değiştir',
+    );
+    if (!onay || !context.mounted) return;
+    depo.sinavTarihiBelirle(secim);
+  }
+
   Future<void> _sifirla(BuildContext context, PlanDeposu depo) async {
+    final girisVar = KimlikKapsami.belki(context)?.aktifKullanici != null;
     final onay = await onayDialogu(
       context,
       baslik: 'Tüm veriler silinsin mi?',
-      metin: 'Dersler, konular, notlar, takvim planı ve F.T. time puanların '
-          'bu telefondan kalıcı olarak silinecek.',
+      metin: girisVar
+          ? 'Dersler, konular, notlar, denemeler, kütüphane ve takvim planın '
+              'bu cihazdan VE hesabından (buluttan) kalıcı olarak silinecek; '
+              'hesabına bağlı diğer cihazlarından da silinir.'
+          : 'Dersler, konular, notlar, denemeler, kütüphane ve takvim planın '
+              'bu cihazdan kalıcı olarak silinecek.',
       eylem: 'Sıfırla',
     );
     if (!onay || !context.mounted) return;
@@ -208,11 +255,23 @@ class AyarlarEkrani extends StatelessWidget {
               MaterialPageRoute<void>(builder: (_) => const GrupEkrani()),
             ),
           ),
+          SwitchListTile(
+            key: const ValueKey('ayar_son_ders_paylas'),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+            title: const Text('Son çalıştığım dersi grupta göster'),
+            subtitle: const Text(
+              'Kapalıyken grupta yalnız takma adın, haftalık puanın, çözdüğün '
+              'soru ve bitirdiğin konu sayısı görünür.',
+            ),
+            value: depo.sonDersPaylas,
+            onChanged: depo.sonDersPaylasimiAyarla,
+          ),
           _baslik(context, 'PLAN'),
           AyarSatiri(
             baslik: 'Sınav tarihi',
             altYazi: kalanMetin,
             deger: tarihYaz(sinav),
+            onTap: () => _sinavTarihiSec(context, depo),
           ),
           AyarSatiri(
             baslik: 'Tur sayısı',
@@ -233,7 +292,7 @@ class AyarlarEkrani extends StatelessWidget {
           AyarSatiri(
             baslik: 'Günlük yeni konu sınırı',
             altYazi: 'Bir güne yerleştirilmesi önerilen en çok yeni konu sayısı',
-            deger: ' konu',
+            deger: '${depo.gunlukYeniKonuSiniri} konu',
             onTap: () async {
               final v = await sayiDialogu(
                 context,
@@ -277,33 +336,6 @@ class AyarlarEkrani extends StatelessWidget {
             baslik: 'Tema',
             deger: _temaEtiketi(depo.temaSecimi),
             onTap: () => _temaSec(context, depo),
-          ),
-          _baslik(context, 'BİLİŞSEL PERFORMANS & UYKU'),
-          if (kokpitAcik) ...[
-            // K2: Master Kokpit gizli (gizli_ozellikler.dart)
-            ListTile(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              tileColor: tema.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-              leading: const Icon(Icons.dashboard_customize_outlined, color: Colors.purple),
-              title: const Text('Master Yönetim Kokpiti'),
-              subtitle: const Text('8 bilişsel gösterge, eğer–o zaman karar motoru ve netler.'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const KokpitEkrani()),
-              ),
-            ),
-            const SizedBox(height: 8),
-          ],
-          ListTile(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            tileColor: tema.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-            leading: const Icon(Icons.psychology_outlined, color: Colors.indigo),
-            title: const Text('Bilişsel & Uyku Yönetimi'),
-            subtitle: const Text('Zor bilişsel tavan, hedef uyku saati, kafein kesilme ve PFC koruma.'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const BilisselEkrani()),
-            ),
           ),
           _baslik(context, 'KULLANIM REHBERİ & DESTEK'),
           ListTile(

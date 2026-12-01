@@ -1,34 +1,54 @@
 # HANDOFF.md: Devir notu
 
-Son guncelleme: 27 Kasım 2026, GitHub temizliği (`model2/github-temizlik`).
+Son guncelleme: 1 Aralık 2026, Claude (denetim sonrası 2. aşama PR #22 ile `main`'e alındı).
 
 ## Durum
-- **27 Kasım 2026 (GitHub temizliği — `main`'de):**
-  - GitHub `github-pages` ortamı yalnızca `main` dalına kısıtlandı (`claude/*` ve `model2/*` yayın izinleri kaldırıldı).
+- **27 Kasım 2026, GitHub temizliği (`model2/github-temizlik`, PR #21 ile `main`'de):**
+  - `github-pages` ortamı yalnızca `main` dalına kısıtlandı (`claude/*` ve `model2/*` yayın izinleri kaldırıldı).
   - PR birleşince otomatik dal silme (`delete_branch_on_merge`) açıldı.
   - İçeriği zaten `main`'e alınmış 29 eski dal + gereksiz `claude/s2-giris-yedek` dalı silindi (birleşmemiş aktif dallar ve kanıt dalları korundu).
   - Kullanılmayan 5 eski Secret (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `FIREBASE_SERVICE_ACCOUNT`, `FIREBASE_TESTERS`, `FIREBASE_WEB_APP_ID`) silindi; yalnızca aktif 5 Firebase Web anahtarı kaldı.
   - Eski Android döneminden kalan `.github/workflows/bootstrap-android.yml` kaldırıldı ve `README.md` güncel Web Mobil (PWA) durumuna göre yenilendi.
-- **25 Kasım 2026 (Denetim 1. aşama — PR #20 ile `main`'de yayında):**
-  1. aşama düzeltmeleri (`claude/yayin-yalniz-main`, `claude/kayit-hatasi-uyari`, `claude/bulut-esitleme-onarim`, `claude/kayit-alan-koruma`) `main` dalına birleştirilip canlıya alındı.
+  - Not (Claude): dal silme `git ls-remote` ile doğrulandı. Ortam kısıtı ve Secret silme bu ortamdan görülemiyor (doğrulanmadı).
+- **25 Kasım 2026, denetim 1. aşama (PR #20 ile `main`'de):** `claude/yayin-yalniz-main`,
+  `claude/kayit-hatasi-uyari`, `claude/bulut-esitleme-onarim`, `claude/kayit-alan-koruma`
+  (A1–A3 ve "yalnız main yayınlar").
+- **1 Aralık 2026, denetim 2. aşama (PR #22 ile `main`'de, kullanıcının 27 Kasım onayıyla):**
+  kullanıcının 25 Kasım kararları ve onayladığı bulgular ayrı dallarda, zincir halinde yapıldı;
+  hepsi GitHub Actions'ta geçti:
 
 | Dal | İçerik | CI |
 |---|---|---|
-| `claude/yayin-yalniz-main` | `deploy-web.yml`: testler her dalda, canlı yayın YALNIZ `main`'den | #81 geçti, yayın atlandı |
-| `claude/kayit-hatasi-uyari` | A1: cihaza yazılamazsa (depo dolu) uyarı şeridi + "Tekrar dene"; fotoğraflar tek kopya, silinen notun fotoğrafı kalmaz | #82 geçti (195 test) |
-| `claude/bulut-esitleme-onarim` | A2: gönderilemeyen bölümler kalıcı; bulut okunamazsa hiçbir şey gönderilmez; cihaz/hesap farklıysa kullanıcıya sorulur + yedeği geri getirme; bölüm içeriğine göre eşitleme; aktif grup korunur | #83 geçti (203 test) |
-| `claude/kayit-alan-koruma` | A3: kayıt sürümü 2, tanınmayan alanlar korunur; eksik "kitaplar" alanında örnek kitap eklenmez | #84 geçti (206 test) |
+| `claude/ekran-metin-duzeltmeleri` | B1, B2, B5, C4: kaybolan sayılar geri kondu, 320 px ekranda taşma yok, tahmini puan 45'e yükseltilmiyor, nöbet düğmesine sağlık simgesi | #89 geçti |
+| `claude/veri-hesap-duzeltmeleri` | A4, A5, A6, A8: sıfırla/müfredat uyarıları doğru, hesap silmeden önce şifre doğrulaması, yarıda bozulan yedek veriyi değiştirmez, eski kayıtta müfredat tanınır, çalışılmamış konunun tekrarları sınıra sayılmaz, grup puanı haftalık | #90 geçti |
+| `claude/sinav-tarihi-secimi` | Karar 1: 27 Mart veya 22 Ağustos 2027 (karşılama + Ayarlar) | #92 geçti |
+| `claude/bilissel-icerik-kaldir` | Karar 2 ve 3: Bilişsel & Uyku, nefes/panik, kafein, Kokpit, %70 Kurtarma Modu kaldırıldı | #98 geçti |
+| `claude/affet-dagit` | Karar 6: "Tekrarları affet & dağıt" gecikenleri günlük sınırla dağıtır, yapıldı saymaz | #100 geçti |
+| `claude/ders-paylasimi-istege-bagli` | Karar 7: son ders paylaşımı Ayarlar'dan açılır, varsayılan kapalı | #101 geçti |
+| `claude/puan-secenek-c` | Karar 8: puan her yerde 1 konu = 10, 1 soru = 1; odak süresi "dk"; sabit "22 Ağustos" metinleri seçilen tarihe bağlandı | #102 geçti (212 test) |
+| `claude/ornek-kitap-kaldir` | Karar 9: örnek kitap kaldırıldı; cihazdan, yedekten ve buluttan da siliniyor | #104 geçti (217 test) |
+| `claude/belgeler-guncel` | A11: DECISIONS/README güncel; A9: kalan kanıt testleri kalıcı testlere alındı; `main` (PR #21) ile birleştirildi | #105 geçti (220 test) |
 
-## Kullanıcı kararları (25 Kasım 2026)
-DECISIONS.md'ye "Denetim Sonrası Kararlar" başlığıyla yazıldı.
+Zincir: `main` ← yukarıdaki dallar, tablo sırasıyla. Son dal `main`'i (PR #21) de içerir.
 
 ## Sıradaki adım
-1. 2. aşama dalları (`claude/ekran-metin-duzeltmeleri`, `claude/veri-hesap-duzeltmeleri`, `claude/sinav-tarihi-secimi`, `claude/bilissel-icerik-kaldir`, `claude/affet-dagit`, `claude/ders-paylasimi-istege-bagli`, `claude/puan-secenek-c`) tamamlanıp testleri geçtikten sonra `main`'e alınacak.
+1. Onaylananlar, ayrı dallarda: B4 (Bugün üstü: "A · Kısayol şeridi" seçildi) ve F.T. time
+   gizliyken Tanıtım turu/Rehber anlatımı ile İlerleme'deki odak kutularının gizlenmesi.
+   `main`'e birleştirme ayrıca sorulur.
+2. 2. aşama dalları ve kanıt dalları (`claude/kanit-testleri-main`, `claude/kanit-testleri-uc`)
+   silinebilir (içerikleri `main`'de ya da artık gereksiz). Bu ortamdan dal silinemiyor (403).
+
+## Kanıt testleri (A9)
+KANIT-01…17'nin karşılığı artık kalıcı testlerde. KANIT-03 (%70 Kurtarma Modu) özellik
+kaldırıldığı için düştü.
 
 ## Bilinen sorunlar / notlar
-- Kanıt dalları (`claude/kanit-testleri-main`, `claude/kanit-testleri-uc`) düzeltmeler bitince silinecek.
+- 27 Kasım'da iki model aynı saatlerde depoya yazdı (`model2`: GitHub temizliği; Claude:
+  2. aşama). Kod çakışması olmadı; README ve HANDOFF elle birleştirildi.
 - Bulut eşitlemesinin Firestore tarafı (sunucudan okuma, önbellek olaylarını atlama) gerçek
   Firebase'de denenmedi; testler sahte bulutla.
+- `kurtarmaModuAktif` alanı eski kayıtlarla uyum için kayıtta duruyor; hiçbir şeyi etkilemiyor.
+- Arka planda süre bitince bildirim gelmemesi (17 Ekim 2026 notu) planın dışında.
 
 ## Calisma kurali
 - Tek yazar: baska model calisiyorsa dokunma. Isi birakirken bu dosyayi guncelle.

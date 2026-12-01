@@ -52,6 +52,10 @@ class PlanDeposu extends ChangeNotifier {
 
   DateTime? sinavTarihi;
   String? aktifGrupId;
+
+  /// Son çalışılan dersin adı çalışma grubunda gösterilsin mi? Varsayılan
+  /// KAPALI (25 Kasım 2026 kararı: paylaşım isteğe bağlı).
+  bool sonDersPaylas = false;
   bool karsilamaTamam = false;
   bool misafirModu = false;
   MufredatTuru mufredatTuru = MufredatTuru.speetus;
@@ -87,6 +91,9 @@ class PlanDeposu extends ChangeNotifier {
   final List<VakaKarti> _vakaKartlari = [];
   final List<UykuKaydi> _uykular = [];
   final List<Kitap> _kitaplar = [];
+
+  /// Yüklenen kayıttan kaldırılmış bir içerik atıldı; temiz hâl kaydedilmeli.
+  bool _temizlikKaydiGerekli = false;
   bool _kurtarmaModuAktif = false;
   String _hedefYatisSaati = '23:30';
   String _hedefKalkisSaati = '07:30';
@@ -113,6 +120,11 @@ class PlanDeposu extends ChangeNotifier {
         return;
       }
       durum = YuklemeDurumu.hazir;
+      if (_temizlikKaydiGerekli) {
+        // Kayıttan atılan eski içerik (ör. örnek kitap) cihazdan da silinsin.
+        _temizlikKaydiGerekli = false;
+        _degisti(bildir: false);
+      }
     } catch (_) {
       durum = YuklemeDurumu.hata;
       hataMesaji = 'Veriler okunamadı.';
@@ -120,7 +132,20 @@ class PlanDeposu extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// JSON metnini yükler. Yükleme yarıda hata verirse (ör. bozuk bir alan)
+  /// veri yarım değişmiş kalmaz: önceki hâline döndürülür ve false döner.
   bool _jsonYukle(String metin) {
+    final onceki = jsonEncode(toJson());
+    try {
+      if (_jsonYukleIc(metin)) return true;
+    } catch (_) {}
+    try {
+      _jsonYukleIc(onceki);
+    } catch (_) {}
+    return false;
+  }
+
+  bool _jsonYukleIc(String metin) {
     try {
       final veri = jsonDecode(metin);
       if (veri is! Map<String, dynamic>) return false;
@@ -168,6 +193,7 @@ class PlanDeposu extends ChangeNotifier {
       final tarih = veri['sinavTarihi'];
       sinavTarihi = tarih is String ? tarihCoz(tarih) : null;
       aktifGrupId = veri['aktifGrupId'] as String?;
+      sonDersPaylas = veri['sonDersPaylas'] == true;
       karsilamaTamam = veri['karsilamaTamam'] == true;
       misafirModu = veri['misafirModu'] == true;
       final temaAdi = veri['temaSecimi'];
@@ -178,7 +204,8 @@ class PlanDeposu extends ChangeNotifier {
       final mufredatAdi = veri['mufredatTuru'];
       mufredatTuru = MufredatTuru.values.firstWhere(
         (m) => m.name == mufredatAdi,
-        orElse: () => _dersler.any((d) => d.grup == DersGrubu.klinik)
+        // Eski kayıtta alan yoksa: YÜKLENEN derslerde Klinik ders varsa Klasik.
+        orElse: () => dersler.any((d) => d.grup == DersGrubu.klinik)
             ? MufredatTuru.klasik
             : MufredatTuru.speetus,
       );
@@ -316,10 +343,16 @@ class PlanDeposu extends ChangeNotifier {
         ..addAll(uykular);
 
       final kitaplar = <Kitap>[];
+      var ornekKitapAtildi = false;
       final kitapListesi = veri['kitaplar'];
       if (kitapListesi is List) {
         for (final e in kitapListesi) {
           if (e is Map<String, dynamic>) {
+            // Kaldırılan örnek kitap (25 Kasım 2026 kararı) yüklenmez.
+            if (e['id'] == kaldirilanOrnekKitapId) {
+              ornekKitapAtildi = true;
+              continue;
+            }
             kitaplar.add(Kitap.fromJson(e));
           }
         }
@@ -329,6 +362,7 @@ class PlanDeposu extends ChangeNotifier {
       _kitaplar
         ..clear()
         ..addAll(kitaplar);
+      if (ornekKitapAtildi) _temizlikKaydiGerekli = true;
       _kurtarmaModuAktif = veri['kurtarmaModuAktif'] as bool? ?? false;
       _hedefYatisSaati = veri['hedefYatisSaati'] as String? ?? '23:30';
       _hedefKalkisSaati = veri['hedefKalkisSaati'] as String? ?? '07:30';
@@ -359,6 +393,7 @@ class PlanDeposu extends ChangeNotifier {
         'misafirModu': misafirModu,
         'sinavTarihi': sinavTarihi == null ? null : tarihAnahtari(sinavTarihi!),
         'aktifGrupId': aktifGrupId,
+        'sonDersPaylas': sonDersPaylas,
         'temaSecimi': temaSecimi.name,
         'mufredatTuru': mufredatTuru.name,
         'dersler': [for (final d in _dersler) d.toJson()],
@@ -441,9 +476,6 @@ class PlanDeposu extends ChangeNotifier {
           _konuEkleIc(ders.id, k);
         }
       }
-    }
-    if (_kitaplar.isEmpty) {
-      _kitaplar.add(ornekKitapUret());
     }
     karsilamaTamam = true;
     _degisti();
@@ -615,6 +647,15 @@ class PlanDeposu extends ChangeNotifier {
   /// Planlanmış tüm çalışmalar (tarih sırasıyla).
   List<Calisma> tumCalismalar() => [..._calismalar]..sort(_calismaSirala);
 
+  /// Sınav günü ve sonrasına planlanmış (henüz çalışılmamış) konu sayısı.
+  /// Sınav tarihi değiştirilirken kullanıcıya söylenir.
+  int sinavSonrasiPlanliSayisi(DateTime sinav) {
+    final gun = gunBasi(sinav);
+    return _calismalar
+        .where((c) => !c.tamam && !gunBasi(c.tarih).isBefore(gun))
+        .length;
+  }
+
   /// Çalışmanın tur numarası: aynı konunun çalışmaları arasında tarih sırası (1'den başlar).
   int turNo(Calisma c) {
     final sirali = calismalarKonu(c.konuId);
@@ -683,22 +724,23 @@ class PlanDeposu extends ChangeNotifier {
     _degisti();
   }
 
-  /// Geciken tekrarları "bugün yapıldı" sayar; sonraki tekrarlar mevcut kayma kuralıyla yeniden dağılır.
-  int gecikenTekrarlariSifirla(DateTime bugun) {
-    final g = gunBasi(bugun);
-    var sayac = 0;
-    for (var tur = 0; tur < 500; tur++) {
-      TekrarOgesi? hedef;
-      for (final t in tekrarlar(g)) {
-        if (t.eylemYapilabilir && t.tarih.isBefore(g)) {
-          hedef = t;
-          break;
-        }
-      }
-      if (hedef == null || !tekrarYapildi(hedef.calismaId, hedef.no, g)) break;
-      sayac++;
-    }
-    return sayac;
+  /// "Tekrarları affet & dağıt": geciken tekrarlar "yapıldı" SAYILMAZ
+  /// (25 Kasım 2026 kararı); bugünden başlayarak günlük tekrar sınırını
+  /// aşmadan önümüzdeki günlere dağıtılır. Geciken konulara dokunulmaz
+  /// (onlar için "Telafi planı" var). Dağıtılan tekrar sayısını döner.
+  int gecikenTekrarlariDagit(DateTime bugun) {
+    final plan = telafiPlani(bugun);
+    if (plan.ekErtelemeler.isEmpty) return 0;
+    final yalnizTekrarlar = TelafiPlani(
+      ekErtelemeler: plan.ekErtelemeler,
+      tekrarGunleri: plan.tekrarGunleri,
+    );
+    final yeni = yalnizTekrarlar.uygula(_calismalar);
+    _calismalar
+      ..clear()
+      ..addAll(yeni);
+    _degisti();
+    return plan.ekErtelemeler.length;
   }
 
   /// Konuyu bir güne yerleştirir. Aynı konu tekrar yerleştirilebilir (sonraki tur).
@@ -925,6 +967,13 @@ class PlanDeposu extends ChangeNotifier {
     _degisti();
   }
 
+  /// Son çalışılan dersin grupta gösterilmesini açar/kapatır.
+  void sonDersPaylasimiAyarla(bool acik) {
+    if (sonDersPaylas == acik) return;
+    sonDersPaylas = acik;
+    _degisti();
+  }
+
   void temaBelirle(TemaSecimi yeni) {
     if (temaSecimi == yeni) return;
     temaSecimi = yeni;
@@ -934,13 +983,17 @@ class PlanDeposu extends ChangeNotifier {
   /// Yedek metnini (JSON) doğrular ve tüm veriyi yedekten geri yükler.
   bool yedektenYukle(String jsonMetni) {
     final tamam = _jsonYukle(jsonMetni);
-    if (tamam) _degisti();
+    if (tamam) {
+      _temizlikKaydiGerekli = false;
+      _degisti();
+    }
     return tamam;
   }
 
   /// Tüm ders, konu, çalışma ve odak kayıtlarını sıfırlayıp karşılama ekranına döndürür.
   Future<void> tumVerileriSifirla() async {
     _bilinmeyenAlanlar = {};
+    sonDersPaylas = false;
     _sonId = 0;
     _dersler.clear();
     _konular.clear();
@@ -1038,9 +1091,13 @@ class PlanDeposu extends ChangeNotifier {
     return true;
   }
 
+  // Not (25 Kasım 2026, Seçenek C): toplamPuan / puanAraligi / puanGun /
+  // puanHafta ODAK DAKİKASI döndürür; adları eski kaydı bozmamak için
+  // korunuyor. Ekranda "dk" olarak gösterilir, puan diye gösterilmez.
+  // Kullanıcının puanı haftalikGrupPuani'dir (1 konu = 10, 1 soru = 1).
   int get toplamPuan => _odaklar.fold(0, (t, o) => t + o.puan);
 
-  /// [bas] dahil, [son] hariç aralıktaki puan.
+  /// [bas] dahil, [son] hariç aralıktaki odak dakikası.
   int puanAraligi(DateTime bas, DateTime son) {
     var t = 0;
     for (final o in _odaklar) {
@@ -1537,15 +1594,6 @@ class PlanDeposu extends ChangeNotifier {
 
   Future<void> kitapSil(String id) async {
     _kitaplar.removeWhere((k) => k.id == id);
-    _degisti();
-    await hemenKaydet();
-  }
-
-  /// Kütüphaneye zengin örnek bir TUS kitabı yükler.
-  Future<void> ornekKitapYukle() async {
-    final ornek = ornekKitapUret();
-    if (_kitaplar.any((k) => k.id == ornek.id)) return;
-    _kitaplar.insert(0, ornek);
     _degisti();
     await hemenKaydet();
   }

@@ -1,10 +1,8 @@
-﻿import 'package:app/core/gizli_ozellikler.dart';
-import 'package:app/core/tarih.dart';
+﻿import 'package:app/core/tarih.dart';
 import 'package:app/features/dersler/plan_deposu.dart';
 import 'package:app/features/denemeler/denemeler_ekrani.dart';
 import 'package:app/features/denemeler/modeller.dart';
 import 'package:app/features/ilerleme/ilerleme_hesabi.dart';
-import 'package:app/features/kokpit/kokpit_ekrani.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -39,7 +37,7 @@ class _IlerlemeEkraniState extends State<IlerlemeEkrani> {
 
     final metin = '''
 🎯 MY TUS · Haftalık Çalışma Raporu
-📅 Sınav: 22 Ağustos 2027 ($kalan gün kaldı)
+📅 Sınav: ${tarihYaz(sinav)} ($kalan gün kaldı)
 ⏱️ Odak Süresi: ${ozet.odakDakika ~/ 60} sa ${ozet.odakDakika % 60} dk
 📚 Tamamlanan Konu: ${genel.calisilanKonu}/${genel.toplamKonu} (%${genel.yuzde})
 🔄 Toplam Tekrar: ${genel.toplamTekrar}
@@ -161,58 +159,6 @@ class _IlerlemeEkraniState extends State<IlerlemeEkrani> {
               ),
             ),
           ),
-          if (kokpitAcik) // K2: Master Kokpit gizli (gizli_ozellikler.dart)
-          Card(
-            elevation: 0,
-            margin: const EdgeInsets.only(bottom: 12),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(
-                color: tema.colorScheme.primary.withValues(alpha: 0.4),
-              ),
-            ),
-            color: tema.colorScheme.primary.withValues(alpha: 0.08),
-            child: InkWell(
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const KokpitEkrani()),
-              ),
-              borderRadius: BorderRadius.circular(16),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.dashboard_customize_outlined,
-                      color: tema.colorScheme.primary,
-                      size: 26,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Master Yönetim Kokpiti',
-                            style: tema.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: tema.colorScheme.primary,
-                            ),
-                          ),
-                          Text(
-                            '8 Bilişsel Gösterge & "Eğer–O Zaman" Kararları',
-                            style: tema.textTheme.bodySmall?.copyWith(
-                              color: soluk,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(Icons.chevron_right, color: tema.colorScheme.primary),
-                  ],
-                ),
-              ),
-            ),
-          ),
           Card(
             elevation: 0,
             margin: EdgeInsets.zero,
@@ -324,7 +270,7 @@ class _IlerlemeEkraniState extends State<IlerlemeEkrani> {
           ),
           const SizedBox(height: 10),
           Text(
-            '${ozet.puan} puan kazandın (1 dakika = 1 puan)',
+            '${ozet.puan} puan kazandın (1 konu = 10 puan, 1 soru = 1 puan)',
             textAlign: TextAlign.center,
             style: tema.textTheme.bodyMedium?.copyWith(
               color: tema.colorScheme.primary,
@@ -589,7 +535,7 @@ class _DenemelerIlerlemeKarti extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       sonDeneme != null
-                          ? 'Son:  ( net · ~ Puan)'
+                          ? 'Son: ${sonDeneme!.ad} (${sonDeneme!.toplamNet.toStringAsFixed(1)} net · ~${sonDeneme!.tahminiEbapPuani.toStringAsFixed(1)} Puan)'
                           : 'Henüz deneme girilmedi. Eklemek için dokun.',
                       style: tema.textTheme.bodySmall?.copyWith(color: soluk),
                     ),

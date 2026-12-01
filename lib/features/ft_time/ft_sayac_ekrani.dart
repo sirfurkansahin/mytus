@@ -10,7 +10,6 @@ import 'package:app/features/ft_time/ft_oturum.dart';
 import 'package:app/features/ft_time/ft_sayac_bilesenleri.dart';
 import 'package:app/features/ft_time/ft_timer.dart';
 import 'package:app/features/ft_time/pil_rehberi.dart';
-import 'package:app/features/prova/panik_protokolu_dialog.dart';
 import 'package:flutter/material.dart';
 
 /// Çalışan F.T. time oturumunun sayaç ekranı (koyu mor, onaylı tasarım).
@@ -94,8 +93,8 @@ class _FtSayacEkraniState extends State<FtSayacEkrani>
       final onay = await onayDialogu(
         context,
         baslik: 'Oturum bitirilsin mi?',
-        metin: 'Yarım kalan döngü puan getirmez. Tamamlanan '
-            '${o.tamamlananDongu} döngü (${o.kazanilanDakika} puan) kalır.',
+        metin: 'Yarım kalan döngü sayılmaz. Tamamlanan '
+            '${o.tamamlananDongu} döngü (${o.kazanilanDakika} dk) kalır.',
         eylem: 'Bitir',
       );
       if (!onay || !mounted) return;
@@ -119,7 +118,7 @@ class _FtSayacEkraniState extends State<FtSayacEkrani>
       context,
       baslik: 'Konuyu çalıştım olarak işaretleyeyim mi?',
       metin: '"${konu.ad}" için ${ozet.tamamlananDongu} döngü '
-          '(${ozet.puan} puan) tamamladın. İşaretlersen tekrarların bugünden başlar.',
+          '(${ozet.dakika} dk) tamamladın. İşaretlersen tekrarların bugünden başlar.',
       eylem: 'Evet, işaretle',
     );
     if (evet) depo.konuCalistimIsaretle(konuId, gunBasi(DateTime.now()));
@@ -161,9 +160,9 @@ class _FtSayacEkraniState extends State<FtSayacEkrani>
 
     final String? bilgi;
     if (o.tamamlandi) {
-      bilgi = 'Tüm döngüler bitti · +${o.kazanilanDakika} puan kazandın';
+      bilgi = 'Tüm döngüler bitti · +${o.kazanilanDakika} dk odak';
     } else if (o.bolumBitti && calisma) {
-      bilgi = '+${o.donguPuani} puan kazandın';
+      bilgi = '+${o.donguPuani} dk odak eklendi';
     } else {
       bilgi = null;
     }
@@ -204,32 +203,6 @@ class _FtSayacEkraniState extends State<FtSayacEkrani>
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.2,
                       color: ftAcikYazi,
-                    ),
-                  ),
-                  InkWell(
-                    onTap: () => showDialog<void>(
-                      context: context,
-                      builder: (_) => const PanikProtokoluDialog(),
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: ftYuzeyHafif,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: ftCizgi),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.air_rounded, color: ftIyi, size: 16),
-                          SizedBox(width: 4),
-                          Text(
-                            '90 sn Nefes',
-                            style: TextStyle(fontSize: 11, color: ftAcikYazi, fontWeight: FontWeight.bold),
-                          ),
-                        ],
-                      ),
                     ),
                   ),
                 ],
@@ -332,8 +305,8 @@ class _FtSayacEkraniState extends State<FtSayacEkrani>
                 ),
               const SizedBox(height: 24),
               Text(
-                'Her döngü sonunda puan kazanırsın · '
-                'Bugün ${depo.puanGun(bugun)} puan',
+                'Biten her döngü odak süresine eklenir · '
+                'Bugün ${dakikaYaz(depo.puanGun(bugun))}',
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 13, color: ftAcikYazi),
               ),
@@ -422,7 +395,7 @@ class _BlokOdakDegerlendirme extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
                 const Text(
-                  'Ağır Analitik İş (PFC Yükü)',
+                  'Ağır Analitik İş',
                   style: TextStyle(fontSize: 11, color: ftAcikYazi),
                 ),
               ],

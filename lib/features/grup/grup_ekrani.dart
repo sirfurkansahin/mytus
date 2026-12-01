@@ -56,7 +56,10 @@ class _GrupEkraniState extends State<GrupEkrani> {
     final soruSayisi = depo.haftalikCozulenSoruSayisi(bugun);
     final sonCalisma = depo.tumCalismalar().where((c) => c.tamam).lastOrNull;
     final sonKonu = sonCalisma != null ? depo.konuBul(sonCalisma.konuId) : null;
-    final sonDers = sonKonu != null ? depo.dersBul(sonKonu.dersId)?.ad : null;
+    // Son ders adı yalnız kullanıcı Ayarlar'dan açtıysa paylaşılır.
+    final sonDers = depo.sonDersPaylas && sonKonu != null
+        ? depo.dersBul(sonKonu.dersId)?.ad
+        : null;
     final takmaAd = kimlik?.aktifKullanici?.takmaAd ?? 'Meslektaşımız';
 
     try {
@@ -661,7 +664,9 @@ class _GrupIcerigi extends StatelessWidget {
         StreamBuilder<List<GrupUyesi>>(
           stream: servis.uyeleriDinle(grup.id),
           builder: (context, snap) {
-            final uyeler = snap.data ?? [];
+            // Puan tablosu haftalık sıfırlanır: geçen haftanın sayıları sayılmaz.
+            final uyeler =
+                GrupUyesi.haftalikSirala(snap.data ?? [], DateTime.now());
             if (snap.connectionState == ConnectionState.waiting && uyeler.isEmpty) {
               return const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()));
             }

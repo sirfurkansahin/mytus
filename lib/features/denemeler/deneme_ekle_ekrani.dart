@@ -29,7 +29,9 @@ class _DenemeEkleEkraniState extends State<DenemeEkleEkrani> {
   int _klinikYanlis = 0;
   int _klinikBos = 0;
 
-  double _kaygiPuani = 3.0; // 0-10 skalası
+  /// Eski kayıtlardaki kaygı puanı korunur; yeni girişte sorulmaz
+  /// (bilişsel içerikler 25 Kasım 2026 kararıyla kaldırıldı).
+  int? _kaygiPuani;
 
   @override
   void initState() {
@@ -48,7 +50,7 @@ class _DenemeEkleEkraniState extends State<DenemeEkleEkrani> {
       _klinikYanlis = d.klinik.yanlis;
       _klinikBos = d.klinik.bos;
 
-      _kaygiPuani = (d.kaygiPuani ?? 3).toDouble();
+      _kaygiPuani = d.kaygiPuani;
     }
   }
 
@@ -64,18 +66,7 @@ class _DenemeEkleEkraniState extends State<DenemeEkleEkrani> {
   double get _toplamNet => _temelNet + _klinikNet;
   double get _kPuan => (0.4 * _temelNet) + (0.6 * _klinikNet);
 
-  double get _tahminiEbap {
-    const double xOrtalama = 38.5;
-    const double sSapma = 17.0;
-    const double ebap = 85.0;
-
-    final pay = (7 * (_kPuan - xOrtalama)) - sSapma;
-    final payda = (7 * (ebap - xOrtalama)) - sSapma;
-
-    if (payda == 0) return 45.0;
-    final ham = 55.0 + 30.0 * (pay / payda);
-    return ham.clamp(45.0, 85.0);
-  }
+  double get _tahminiEbap => DenemeSinavi.tahminiTusPuani(_kPuan);
 
   Future<void> _tarihSec() async {
     final secilen = await showDatePicker(
@@ -109,7 +100,7 @@ class _DenemeEkleEkraniState extends State<DenemeEkleEkrani> {
         bos: _klinikBos,
       ),
       soruHatalari: widget.duzenlenecek?.soruHatalari ?? const [],
-      kaygiPuani: _kaygiPuani.round(),
+      kaygiPuani: _kaygiPuani,
       notlar: _notlarKontrol.text.trim(),
     );
 
@@ -132,8 +123,6 @@ class _DenemeEkleEkraniState extends State<DenemeEkleEkrani> {
 
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -217,59 +206,6 @@ class _DenemeEkleEkraniState extends State<DenemeEkleEkrani> {
               onBosDegisti: (v) => setState(() => _klinikBos = v),
             ),
             const SizedBox(height: 20),
-            Card(
-              elevation: 0,
-              color: tema.colorScheme.surfaceContainerLow,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: BorderSide(color: tema.colorScheme.outlineVariant),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.sentiment_neutral_outlined, size: 20),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Sınav Öncesi Test Kaygısı (0–10)',
-                          style: tema.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const Spacer(),
-                        Text(
-                          '${_kaygiPuani.round()} / 10',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: _kaygiPuani >= 7 ? Colors.red : morAna,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Rapor Bölüm 5.2: Test kaygısı kurul başarısının bağımsız negatif belirleyicisidir. Düzenli izlenmelidir.',
-                      style: tema.textTheme.bodySmall?.copyWith(
-                        color: tema.colorScheme.onSurfaceVariant,
-                        fontSize: 11,
-                      ),
-                    ),
-                    Slider(
-                      value: _kaygiPuani,
-                      min: 0,
-                      max: 10,
-                      divisions: 10,
-                      label: '${_kaygiPuani.round()}',
-                      activeColor: _kaygiPuani >= 7 ? Colors.red : morAna,
-                      onChanged: (v) => setState(() => _kaygiPuani = v),
-                    ),
-                  ],
-                ),
-              ),
-            ),
             const SizedBox(height: 16),
             TextFormField(
               controller: _notlarKontrol,
@@ -326,7 +262,8 @@ class _CanliPuanKarti extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
+                Expanded(
+                  child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
@@ -337,15 +274,21 @@ class _CanliPuanKarti extends StatelessWidget {
                         letterSpacing: 0.5,
                       ),
                     ),
-                    Text(
-                      '${toplamNet.toStringAsFixed(2)} / 200',
-                      style: tema.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        color: morAna,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        '${toplamNet.toStringAsFixed(2)} / 200',
+                        style: tema.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w900,
+                          color: morAna,
+                        ),
                       ),
                     ),
                   ],
+                  ),
                 ),
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
@@ -370,14 +313,20 @@ class _CanliPuanKarti extends StatelessWidget {
                           fontSize: 20,
                         ),
                       ),
+                      if (ebapPuan < DenemeSinavi.yerlestirmeBaraji)
+                        const Text(
+                          'baraj (45) altı',
+                          style: TextStyle(color: Colors.white70, fontSize: 9),
+                        ),
                     ],
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              spacing: 14,
+              runSpacing: 4,
               children: [
                 Text(
                   'Temel: ${temelNet.toStringAsFixed(2)} net',
@@ -392,6 +341,11 @@ class _CanliPuanKarti extends StatelessWidget {
                   style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                 ),
               ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Tahmini puan kabadır: ÖSYM oturum ortalamasını açıklamaz.',
+              style: tema.textTheme.bodySmall?.copyWith(fontSize: 10.5),
             ),
           ],
         ),

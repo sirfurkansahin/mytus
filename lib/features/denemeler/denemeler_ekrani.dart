@@ -4,7 +4,6 @@ import 'package:app/features/denemeler/deneme_detay_ekrani.dart';
 import 'package:app/features/denemeler/deneme_ekle_ekrani.dart';
 import 'package:app/features/denemeler/modeller.dart';
 import 'package:app/features/dersler/plan_deposu.dart';
-import 'package:app/features/prova/panik_protokolu_dialog.dart';
 import 'package:app/features/prova/prova_ekrani.dart';
 import 'package:flutter/material.dart';
 
@@ -30,14 +29,6 @@ class DenemelerEkrani extends StatelessWidget {
             icon: const Icon(Icons.timer_outlined),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const ProvaEkrani()),
-            ),
-          ),
-          IconButton(
-            tooltip: '90 sn Panik / Nefes',
-            icon: const Icon(Icons.air_rounded, color: Colors.teal),
-            onPressed: () => showDialog<void>(
-              context: context,
-              builder: (_) => const PanikProtokoluDialog(),
             ),
           ),
         ],
@@ -154,15 +145,19 @@ class _OzetKokpitKarti extends StatelessWidget {
                     baslik: 'Toplam Net',
                     deger: '${toplamNet.toStringAsFixed(2)} / 200',
                     altYazi: 'Hedef: 180+ Net',
+                    sigdir: true,
                   ),
                 ),
+                const SizedBox(width: 8),
                 Expanded(
                   child: _MiniMetrik(
                     baslik: 'K Puanı',
                     deger: kPuan.toStringAsFixed(2),
                     altYazi: '0.4 Temel + 0.6 Klinik',
+                    sigdir: true,
                   ),
                 ),
+                const SizedBox(width: 8),
                 Expanded(
                   child: _MiniMetrik(
                     baslik: 'Son Deneme',
@@ -184,11 +179,15 @@ class _MiniMetrik extends StatelessWidget {
     required this.baslik,
     required this.deger,
     required this.altYazi,
+    this.sigdir = false,
   });
 
   final String baslik;
   final String deger;
   final String altYazi;
+
+  /// Sayı gibi kesilmemesi gereken değerler küçültülerek sığdırılır.
+  final bool sigdir;
 
   @override
   Widget build(BuildContext context) {
@@ -203,14 +202,26 @@ class _MiniMetrik extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 2),
-        Text(
-          deger,
-          style: tema.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w700,
+        if (sigdir)
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              deger,
+              style: tema.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          )
+        else
+          Text(
+            deger,
+            style: tema.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
         Text(
           altYazi,
           style: tema.textTheme.bodySmall?.copyWith(
@@ -292,7 +303,9 @@ class _DenemeKarti extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '~${ebap.toStringAsFixed(1)} Puan (EBAP)',
+                        ebap < DenemeSinavi.yerlestirmeBaraji
+                            ? '~${ebap.toStringAsFixed(1)} Puan (baraj altı)'
+                            : '~${ebap.toStringAsFixed(1)} Puan (tahmini)',
                         style: tema.textTheme.bodySmall?.copyWith(
                           color: tema.colorScheme.onSurfaceVariant,
                           fontWeight: FontWeight.w600,
@@ -429,7 +442,7 @@ class _BosDurum extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'Girdiğin deneme sınavlarının netlerini ve A–F hata sınıflarını buraya kaydederek bilişsel performansını ölçebilirsin.',
+              'Girdiğin deneme sınavlarının netlerini ve A–F hata sınıflarını buraya kaydederek gelişimini izleyebilirsin.',
               textAlign: TextAlign.center,
               style: tema.textTheme.bodyMedium?.copyWith(
                 color: tema.colorScheme.onSurfaceVariant,
@@ -447,7 +460,7 @@ class _BosDurum extends StatelessWidget {
                 MaterialPageRoute<void>(builder: (_) => const ProvaEkrani()),
               ),
               icon: const Icon(Icons.timer_outlined),
-              label: const Text('🎯 Sınav Provası Başlat (135 dk)'),
+              label: const Text('🎯 Sınav Provası (135 dk)'),
             ),
           ],
         ),
