@@ -1,8 +1,12 @@
 # HANDOFF.md: Devir notu
 
-Son guncelleme: 1 Aralık 2026, Claude (2. aşama, B4, F.T. time gizleme ve "tekrar planı isteğe bağlı" `main`'de; PR #22, #23, #24).
+Son guncelleme: 8 Aralık 2026 (`model2/bugun-toplu-konu-ekle`).
 
 ## Durum
+- **8 Aralık 2026, Bugün ekranı toplu konu ekleme düzeltmesi (`model2/bugun-toplu-konu-ekle`, onay bekliyor):**
+  - `BugunEkrani._buguneKonuYerlestir` (`lib/features/bugun/bugun_ekrani.dart`) yalnızca tekil `int` beklediği için kutucuklarla çoklu konu veya "Dersler (Toplu Ekle)" sekmesinden ders seçilip "Takvime Ekle" (`List<int>`) basıldığında oluşan tip hatası giderildi.
+  - Günlük yeni konu sınırı onayı eklenen toplam konu sayısına (`eklenecekSayi`) bağlandı, toplu kayıt (`depo.calismalariEkle`) ve bilgilendirme mesajı (`SnackBar`) eklendi (kullanıcı Seçenek 1'i seçti: tek düğme korundu).
+  - `test/bugun_toplu_konu_test.dart` ile kutucuklu çoklu seçim, "Dersler (Toplu Ekle)" sekmesi ve doğrudan tekil konu ekleme testleri eklendi.
 - **27 Kasım 2026, GitHub temizliği (`model2/github-temizlik`, PR #21 ile `main`'de):**
   - `github-pages` ortamı yalnızca `main` dalına kısıtlandı (`claude/*` ve `model2/*` yayın izinleri kaldırıldı).
   - PR birleşince otomatik dal silme (`delete_branch_on_merge`) açıldı.

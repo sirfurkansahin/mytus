@@ -27,12 +27,41 @@ class BugunEkrani extends StatelessWidget {
     PlanDeposu depo,
     DateTime bugun,
   ) async {
-    final konuId = await Navigator.of(context).push<int>(
-      MaterialPageRoute<int>(builder: (_) => const KonuSecEkrani()),
+    final secim = await Navigator.of(context).push<dynamic>(
+      MaterialPageRoute<dynamic>(builder: (_) => const KonuSecEkrani()),
     );
-    if (konuId == null || !context.mounted) return;
-    if (!await yeniKonuSiniriOnayi(context, depo, bugun) || !context.mounted) return;
-    depo.calismaEkle(konuId, bugun);
+    if (secim == null || !context.mounted) return;
+    final List<int> konuIdleri = (secim is List<int>)
+        ? secim
+        : (secim is int ? [secim] : <int>[]);
+    if (konuIdleri.isEmpty) return;
+
+    final onay = await yeniKonuSiniriOnayi(
+      context,
+      depo,
+      bugun,
+      eklenecekSayi: konuIdleri.length,
+    );
+    if (!onay || !context.mounted) return;
+
+    final eklenenler = depo.calismalariEkle(konuIdleri, bugun);
+    if (eklenenler.isEmpty) return;
+
+    final dersAdlari = eklenenler
+        .map((c) => depo.konuBul(c.konuId)?.dersId)
+        .whereType<int>()
+        .map((dId) => depo.dersBul(dId)?.ad)
+        .whereType<String>()
+        .toSet()
+        .toList();
+
+    final mesaj = eklenenler.length == 1
+        ? '"${depo.konuBul(eklenenler.first.konuId)?.ad ?? 'Konu'}" bugüne yerleştirildi.'
+        : '${eklenenler.length} konu (${dersAdlari.join(', ')}) bugüne yerleştirildi.';
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(mesaj)));
   }
 
   @override
