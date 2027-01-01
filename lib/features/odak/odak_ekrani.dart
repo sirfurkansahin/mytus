@@ -144,6 +144,16 @@ class _OdakEkraniState extends State<OdakEkrani> {
         icon: const Icon(Icons.search),
         label: const Text('Başka konu seç ve başlat'),
       ),
+      // 1 Ocak 2027: ders listesinin altında gözden kaçtığı için kartın altına alındı.
+      const SizedBox(height: 4),
+      TextButton.icon(
+        key: const ValueKey('odak_onceden_bitenler'),
+        onPressed: () => Navigator.of(context).push<void>(
+          MaterialPageRoute<void>(builder: (_) => const OncedenBitenlerEkrani()),
+        ),
+        icon: const Icon(Icons.playlist_add_check),
+        label: const Text('Önceden bitirdiklerini işaretle'),
+      ),
       const SizedBox(height: 20),
       Text(
         'Dersler ve canlıları',
@@ -160,15 +170,6 @@ class _OdakEkraniState extends State<OdakEkrani> {
           ders: d,
           onCanli: () => _canliDegistir(depo, d),
         ),
-      const SizedBox(height: 8),
-      TextButton.icon(
-        key: const ValueKey('odak_onceden_bitenler'),
-        onPressed: () => Navigator.of(context).push<void>(
-          MaterialPageRoute<void>(builder: (_) => const OncedenBitenlerEkrani()),
-        ),
-        icon: const Icon(Icons.playlist_add_check),
-        label: const Text('Önceden bitirdiklerini işaretle'),
-      ),
     ];
   }
 
