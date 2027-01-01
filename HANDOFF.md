@@ -1,6 +1,17 @@
 # HANDOFF.md: Devir notu
 
-Son guncelleme: 8 Aralık 2026 (`model2/bugun-toplu-konu-ekle`, PR #25 ile `main`'de).
+Son guncelleme: 1 Ocak 2027 (`claude/odak-modulu`, PR #27 ile `main`'de, kullanıcının 1 Ocak "Birleştir" onayıyla).
+
+## 1 Ocak 2027, Odak modülü (`claude/odak-modulu`, PR #27)
+- Kararlar: DECISIONS.md > "Odak Modülü". Kod: `lib/features/odak/`.
+- 5. sekme "Odak": sıradaki video kartı + Başlat, başka konu seç, ders başına canlı (dokununca değişir), "Önceden bitirdiklerini işaretle". İstatistik bölümü: bugün/hafta süresi, haftalık akvaryum, Test görünümü, derslere ve konulara göre süre.
+- Tam ekran odak ekranı (`odak_sayac_ekrani.dart`): su altı sahnesi (saate göre gündüz/akşam/gece), büyüyen canlı, saat, Küçült / Bitti / Durdur, "Sıradaki derse geç".
+- Veri (`PlanDeposu`): `kronometre` (çalışan sayaç) ve `odakCanlilari` (ders → canlı) buluttaki `odak` bölümünde; `OdakKaydi.saniye/baslangicMs`; `Konu.oncedenBitti` (`konuCalisildi` bunu da sayar).
+- `canli_cizimleri.dart` Odak sayfasının çizim kodundan ÜRETİLDİ (160 SVG parçası); elle düzenleme.
+- Tema: `morAna` → `anaRenk` (mavi), yeni `turuncuVurgu`; koyu tema lacivert; manifest tema rengi mavi.
+- Yeni bağımlılık: `flutter_svg` (kullanıcı onayladı). `pubspec.lock` CI'da güncellenir, depoya yazılmadı.
+- Testler: `test/odak_modulu_test.dart`, `test/odak_ekrani_test.dart`; İlerleme testi yeni bayrağa bağlandı.
+- Bilinen: kuyruk hareketi yok; Odak sekmesinde sürekli animasyon olduğu için o sekme `pumpAndSettle` ile test edilemez (testler `pump` kullanır).
 
 ## 1 Ocak 2027, Klasik Branşlar konuları ve bölüm gruplaması (`claude/klasik-konular`, kullanıcının "canlıya gönder" onayıyla)
 - `klasikDersler` içine 11 derste 1110 konu eklendi ("Bölüm · Başlık"), kullanıcının ders notlarının içindekiler listelerinden. Fizyoloji'de içindekiler yoktu; 52 başlık sayfa başlıklarından çıkarıldı, kontrol edilmeli.

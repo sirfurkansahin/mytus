@@ -58,6 +58,7 @@ class Konu {
     required this.ad,
     this.not = '',
     this.tekrarKapali = false,
+    this.oncedenBitti = false,
   });
 
   final int id;
@@ -72,12 +73,24 @@ class Konu {
   /// yalnız gösterilmez; açınca plan kaldığı yerden döner.
   final bool tekrarKapali;
 
-  Konu kopya({String? ad, String? not, bool? tekrarKapali}) => Konu(
+  /// Odak modülünden "buraya kadar bitirdim" ile işaretlendi mi? (1 Ocak 2027
+  /// kullanıcı kararı: önceden biten videolar puansız ve tekrarsız aktarılır.)
+  /// Konu çalışılmış sayılır ama takvime yazılmaz, puan ve tekrar üretmez.
+  final bool oncedenBitti;
+
+  Konu kopya({
+    String? ad,
+    String? not,
+    bool? tekrarKapali,
+    bool? oncedenBitti,
+  }) =>
+      Konu(
         id: id,
         dersId: dersId,
         ad: ad ?? this.ad,
         not: not ?? this.not,
         tekrarKapali: tekrarKapali ?? this.tekrarKapali,
+        oncedenBitti: oncedenBitti ?? this.oncedenBitti,
       );
 
   Map<String, Object?> toJson() => {
@@ -87,6 +100,7 @@ class Konu {
         'not': not,
         // Yalnız kapalıyken yazılır: mevcut kayıtların biçimi değişmesin.
         if (tekrarKapali) 'tekrarKapali': true,
+        if (oncedenBitti) 'oncedenBitti': true,
       };
 
   static Konu? fromJson(Object? veri) {
@@ -104,6 +118,7 @@ class Konu {
       ad: ad,
       not: not is String ? not : '',
       tekrarKapali: veri['tekrarKapali'] == true,
+      oncedenBitti: veri['oncedenBitti'] == true,
     );
   }
 }

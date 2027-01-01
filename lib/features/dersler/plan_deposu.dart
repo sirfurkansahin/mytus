@@ -12,6 +12,8 @@ import 'package:app/features/dersler/modeller.dart';
 import 'package:app/features/kutuphane/hazir_klasorler.dart';
 import 'package:app/features/kutuphane/modeller.dart';
 import 'package:app/features/ft_time/ft_oturum.dart';
+import 'package:app/features/odak/canli_cizimleri.dart';
+import 'package:app/features/odak/odak_kronometre.dart';
 import 'package:app/features/takvim/calisma.dart';
 import 'package:app/features/takvim/tekrar_motoru.dart';
 import 'package:app/features/takvim/telafi_plani.dart';
@@ -88,6 +90,12 @@ class PlanDeposu extends ChangeNotifier {
 
   final Map<String, int> _gunlukSorular = {};
   final List<OdakKaydi> _odaklar = [];
+
+  /// Odak modülünün çalışan serbest sayacı (yoksa null).
+  OdakKronometre? _kronometre;
+
+  /// Odak modülü: ders kimliği -> canlı türü anahtarı.
+  final Map<int, String> _odakCanlilari = {};
   FtOturum? _oturum;
   final List<DenemeSinavi> _denemeler = [];
   final List<HataKaydi> _hataDefteri = [];
@@ -269,6 +277,21 @@ class PlanDeposu extends ChangeNotifier {
       }
       _oturum = oturum;
       if (oturum != null) enBuyuk = math.max(enBuyuk, oturum.id);
+      final kronometre = OdakKronometre.fromJson(veri['kronometre']);
+      _kronometre = kronometre != null && konuNumaralari.contains(kronometre.konuId)
+          ? kronometre
+          : null;
+      _odakCanlilari.clear();
+      final canlilar = veri['odakCanlilari'];
+      if (canlilar is Map) {
+        for (final e in canlilar.entries) {
+          final dersId = int.tryParse('${e.key}');
+          final tur = e.value;
+          if (dersId != null && tur is String && dersNumaralari.contains(dersId)) {
+            _odakCanlilari[dersId] = tur;
+          }
+        }
+      }
 
       final denemeler = <DenemeSinavi>[];
       final denemeListesi = veri['denemeler'];
@@ -414,6 +437,10 @@ class PlanDeposu extends ChangeNotifier {
         'ftAyar': ftAyar.toJson(),
         'odaklar': [for (final o in _odaklar) o.toJson()],
         'oturum': _oturum?.toJson(),
+        'kronometre': _kronometre?.toJson(),
+        'odakCanlilari': {
+          for (final e in _odakCanlilari.entries) '${e.key}': e.value,
+        },
         'denemeler': [for (final d in _denemeler) d.toJson()],
         'hataDefteri': [for (final h in _hataDefteri) h.toJson()],
         'ozelSkorlar': [for (final s in _ozelSkorlar) s.toJson()],
@@ -503,6 +530,8 @@ class PlanDeposu extends ChangeNotifier {
     _calismalar.clear();
     _odaklar.clear();
     _oturum = null;
+    _kronometre = null;
+    _odakCanlilari.clear();
     _denemeler.clear();
     mufredatTuru = yeniTur;
     for (final h in yeniDersler) {
@@ -563,6 +592,7 @@ class PlanDeposu extends ChangeNotifier {
     _konuBaginiTemizle(konuNumaralari);
     _dersler.removeWhere((d) => d.id == id);
     _konular.removeWhere((k) => k.dersId == id);
+    _odakCanlilari.remove(id);
     _degisti();
   }
 
@@ -620,6 +650,9 @@ class PlanDeposu extends ChangeNotifier {
     if (o != null && o.konuId != null && konuNumaralari.contains(o.konuId)) {
       _oturum = o.konuSiz();
     }
+    // Serbest sayacın konusu silinirse sayaç kaydedilmeden kapanır.
+    final k = _kronometre;
+    if (k != null && konuNumaralari.contains(k.konuId)) _kronometre = null;
   }
 
   /// Notu günceller. Ekranı yeniden çizdirmez (yazarken gereksiz), yalnızca kaydı planlar.
@@ -673,8 +706,10 @@ class PlanDeposu extends ChangeNotifier {
     return i < 0 ? 1 : i + 1;
   }
 
+  /// Konu çalışıldı mı? Odak'tan "önceden bitti" diye aktarılanlar da sayılır.
   bool konuCalisildi(int konuId) =>
-      _calismalar.any((c) => c.konuId == konuId && c.tamam);
+      _calismalar.any((c) => c.konuId == konuId && c.tamam) ||
+      (konuBul(konuId)?.oncedenBitti ?? false);
 
   /// Konunun ilk "Çalıştım" günü (yoksa null).
   DateTime? ilkCalisma(int konuId) {
@@ -1041,6 +1076,8 @@ class PlanDeposu extends ChangeNotifier {
     _calismalar.clear();
     _odaklar.clear();
     _oturum = null;
+    _kronometre = null;
+    _odakCanlilari.clear();
     _denemeler.clear();
     _hataDefteri.clear();
     _ozelSkorlar.clear();
@@ -1210,6 +1247,163 @@ class PlanDeposu extends ChangeNotifier {
     if (hedef == null) return false;
     return calistim(hedef.id, bugun);
   }
+
+  // ------------------------------------------------ Odak modülü (serbest sayaç)
+
+  /// Çalışan serbest sayaç (yoksa null).
+  OdakKronometre? get kronometre => _kronometre;
+
+  /// Ders sırasıyla tüm konular (Odak'taki video sırası).
+  List<Konu> get siraliKonular => [
+        for (final d in _dersler)
+          for (final k in _konular)
+            if (k.dersId == d.id) k,
+      ];
+
+  /// Sıradaki video: ders sırasıyla ilk çalışılmamış konu.
+  Konu? siradakiKonu() {
+    for (final k in siraliKonular) {
+      if (!konuCalisildi(k.id)) return k;
+    }
+    return null;
+  }
+
+  /// [konuId]'den sonraki ilk çalışılmamış konu (ders bitince sonraki derse geçer).
+  Konu? konudanSonraki(int konuId) {
+    final liste = siraliKonular;
+    final i = liste.indexWhere((k) => k.id == konuId);
+    if (i < 0) return null;
+    for (final k in liste.skip(i + 1)) {
+      if (!konuCalisildi(k.id)) return k;
+    }
+    return null;
+  }
+
+  /// Serbest sayacı [konuId] için başlatır. Başka konu sayılıyorsa önce o durdurulur.
+  bool odakBaslat(int konuId, int simdiMs) {
+    if (konuBul(konuId) == null) return false;
+    final r = _kronometre;
+    if (r != null) {
+      if (r.konuId == konuId) return true;
+      _odakParcasiniYaz(r, simdiMs);
+    }
+    _kronometre = OdakKronometre(
+      konuId: konuId,
+      baslangicMs: simdiMs,
+      ilkBaslangicMs: simdiMs,
+    );
+    _degisti();
+    return true;
+  }
+
+  /// Sayacı durdurur, süreyi konuya yazar. [bitti] ise konu "Çalıştım" olur
+  /// (1 Ocak 2027 kullanıcı kararı: video bitince konu kendiliğinden çalışıldı).
+  OdakKaydi? odakDurdur(int simdiMs, {bool bitti = false}) {
+    final r = _kronometre;
+    if (r == null) return null;
+    final kayit = _odakParcasiniYaz(r, simdiMs);
+    _kronometre = null;
+    if (bitti && !konuCalisildi(r.konuId)) {
+      konuCalistimIsaretle(r.konuId, DateTime.fromMillisecondsSinceEpoch(simdiMs));
+    }
+    _degisti();
+    return kayit;
+  }
+
+  /// Saat durmadan sıradaki videoya geçer: geçen süre eski konuya yazılır,
+  /// eski konu "Çalıştım" olur. Sıradaki yoksa null döner ve bir şey değişmez.
+  Konu? odakSiradakineGec(int simdiMs) {
+    final r = _kronometre;
+    if (r == null) return null;
+    final sonraki = konudanSonraki(r.konuId);
+    if (sonraki == null) return null;
+    _odakParcasiniYaz(r, simdiMs);
+    if (!konuCalisildi(r.konuId)) {
+      konuCalistimIsaretle(r.konuId, DateTime.fromMillisecondsSinceEpoch(simdiMs));
+    }
+    _kronometre = r.yeniKonu(sonraki.id, simdiMs);
+    _degisti();
+    return sonraki;
+  }
+
+  OdakKaydi? _odakParcasiniYaz(OdakKronometre r, int simdiMs) {
+    final sn = r.parcaSaniye(simdiMs);
+    if (sn <= 0) return null;
+    final anahtar = 'odak:${r.baslangicMs}:${r.konuId}';
+    if (_odaklar.any((o) => o.anahtar == anahtar)) return null;
+    final kayit = OdakKaydi(
+      anahtar: anahtar,
+      tarihMs: simdiMs,
+      dakika: (sn / 60).round(),
+      saniye: sn,
+      baslangicMs: r.baslangicMs,
+      konuId: r.konuId,
+    );
+    _odaklar.add(kayit);
+    return kayit;
+  }
+
+  /// Dersin canlı türü anahtarı (atanmamışsa null).
+  String? dersCanlisi(int dersId) => _odakCanlilari[dersId];
+
+  /// Derse canlı türü atar.
+  void dersCanlisiAta(int dersId, String tur) {
+    if (dersBul(dersId) == null || _odakCanlilari[dersId] == tur) return;
+    _odakCanlilari[dersId] = tur;
+    _degisti();
+  }
+
+  /// Canlısı olmayan derslere rastgele, mümkünse birbirinden farklı canlı atar.
+  /// Bir şey atandıysa true döner.
+  bool dersCanlilariniDagit([math.Random? rastgele]) {
+    final eksik = [
+      for (final d in _dersler)
+        if (!_odakCanlilari.containsKey(d.id)) d.id,
+    ];
+    if (eksik.isEmpty) return false;
+    final r = rastgele ?? math.Random();
+    final kullanilan = _odakCanlilari.values.toSet();
+    final bos = [
+      for (final t in canliTurleri)
+        if (!kullanilan.contains(t.anahtar)) t.anahtar,
+    ]..shuffle(r);
+    final hepsi = [for (final t in canliTurleri) t.anahtar]..shuffle(r);
+    for (var i = 0; i < eksik.length; i++) {
+      _odakCanlilari[eksik[i]] =
+          i < bos.length ? bos[i] : hepsi[(i - bos.length) % hepsi.length];
+    }
+    _degisti();
+    return true;
+  }
+
+  /// "Buraya kadar bitirdim": ders sırasıyla [sonKonuId] dahil öncekiler
+  /// önceden bitti sayılır, sonrakilerin işareti kalkar. Takvime, puana ve
+  /// tekrara dokunmaz. [sonKonuId] null ise tüm işaretler kalkar.
+  /// Önceden bitti sayılan konu sayısını döner.
+  int oncedenBitenleriAyarla(int? sonKonuId) {
+    final liste = siraliKonular;
+    final son = sonKonuId == null ? -1 : liste.indexWhere((k) => k.id == sonKonuId);
+    var sayi = 0;
+    var degisti = false;
+    for (var i = 0; i < liste.length; i++) {
+      final isaret = i <= son;
+      if (isaret) sayi++;
+      final k = liste[i];
+      if (k.oncedenBitti != isaret) {
+        final j = _konular.indexWhere((x) => x.id == k.id);
+        _konular[j] = k.kopya(oncedenBitti: isaret);
+        degisti = true;
+      }
+    }
+    if (degisti) _degisti();
+    return sayi;
+  }
+
+  /// [bas] dahil, [son] hariç aralıktaki odak kayıtları.
+  List<OdakKaydi> odakKayitlari(DateTime bas, DateTime son) => [
+        for (final o in _odaklar)
+          if (!o.tarih.isBefore(bas) && o.tarih.isBefore(son)) o,
+      ];
 
   // ---------------------------------------------------------------- kayıt
 

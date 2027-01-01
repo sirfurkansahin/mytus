@@ -299,7 +299,7 @@ class _DenemeKarti extends StatelessWidget {
                         '${toplamNet.toStringAsFixed(2)} Net',
                         style: tema.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w800,
-                          color: morAna,
+                          color: anaRenk,
                         ),
                       ),
                       Text(

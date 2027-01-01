@@ -250,10 +250,10 @@ class _CanliPuanKarti extends StatelessWidget {
     final tema = Theme.of(context);
     return Card(
       elevation: 0,
-      color: morAna.withValues(alpha: 0.1),
+      color: anaRenk.withValues(alpha: 0.1),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: morAna.withValues(alpha: 0.3)),
+        side: BorderSide(color: anaRenk.withValues(alpha: 0.3)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -269,7 +269,7 @@ class _CanliPuanKarti extends StatelessWidget {
                     Text(
                       'TOPLAM NET',
                       style: tema.textTheme.labelSmall?.copyWith(
-                        color: morAna,
+                        color: anaRenk,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.5,
                       ),
@@ -281,7 +281,7 @@ class _CanliPuanKarti extends StatelessWidget {
                         '${toplamNet.toStringAsFixed(2)} / 200',
                         style: tema.textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.w900,
-                          color: morAna,
+                          color: anaRenk,
                         ),
                       ),
                     ),
@@ -292,7 +292,7 @@ class _CanliPuanKarti extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
-                    color: morAna,
+                    color: anaRenk,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Column(

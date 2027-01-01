@@ -96,7 +96,7 @@ class RehberEkrani extends StatelessWidget {
           _KategoriBasligi(
             ikon: Icons.home_outlined,
             baslik: '1. Hızlı Başlangıç & Günlük Kullanım',
-            renk: Colors.purple,
+            renk: Colors.deepOrange,
           ),
           _SoruCevapKart(
             soru: 'İlk gün nereden başlamalıyım?',

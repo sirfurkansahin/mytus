@@ -242,3 +242,18 @@ Denetim raporundaki karar sorularına kullanıcının cevapları. Bu bölüm, a�
 | Tekrar planı | İsteğe bağlı. İki anahtar birlikte: Ayarlar > Plan > "Tekrar planı" (tümü) ve her konunun ekranında "Bu konu için tekrar planı". İkisi de başta açık; mevcut kullanıcılarda da açık kalır. |
 | Kapatınca | O konunun (ya da tüm konuların) R0–R4 tekrarları hiçbir yerde oluşmaz ve görünmez (Bugün, Takvim, konu ekranı, telafi planı); günlük tekrar sınırına sayılmaz. |
 | Eski kayıtlar | Yapılmış tekrar kayıtları silinmez, gizlenir; yeniden açınca plan kaldığı yerden döner (o arada günü geçen tekrarlar "geciken" görünür). İlerleme'deki geçmiş tekrar sayıları yapılmış tekrarları saymaya devam eder. |
+
+## Odak Modülü (1 Ocak 2027 - Kullanıcı Kararı)
+Kullanıcının Claude'da kullandığı "Odak" sayfası MY TUS'a modül olarak eklendi (gizli F.T. time yerine). Kararlar tek tek soruldu:
+
+| Konu | Karar |
+|---|---|
+| Sayaç | Serbest sayaç: Başlat'a basınca sayar, Durdur'a basınca süre konuya yazılır. Mola döngüsü yok. Eski F.T. time kodu silinmedi, gizli kalır (`ftTimeAcik = false`). |
+| Yer | Alt menüde 5. sekme "Odak" (Bugün · Dersler · Takvim · Kütüphane · Odak); diğer sekmeler yerinde kalır. |
+| Video bitince | Konu kendiliğinden "Çalıştım" olur (bugüne yazılır, 10 puan, tekrar başlar). Odak ekranında "Bitti" ve "Sıradaki derse geç" konuyu bitirir; "Durdur" yalnız süreyi yazar. |
+| Canlı çizimleri | `flutter_svg` paketiyle, Odak'taki 40 canlının çizimleri aynen (5 yaşam alanı, 4 büyüme aşaması: 5 / 15 / 25 dk). Her dersin bir canlısı var; ilk açılışta rastgele ve farklı atanır, elle değiştirilebilir. Kuyruk sallama hareketi yok; canlı bütün olarak yüzer ve süzülür. |
+| İstatistik | Odak sekmesinde (bugün/hafta süresi, haftalık akvaryum, Test görünümü, derslere ve konulara göre süre). İlerleme ekranındaki gizli odak kutuları da açıldı (`odakIstatistigiAcik`). "Biten döngü" kutusu gizli kalır. |
+| Tekrar aralıkları | MY TUS'un mevcut tablosu kalır (kullanıcı Odak için seçtiği sabit 1/7/30/60 aralığından vazgeçti). |
+| Önceden biten videolar | "Önceden bitirdiklerini işaretle": son bitirilen video seçilir, ders sırasıyla öncekilerin hepsi bitti sayılır (`Konu.oncedenBitti`). Puan gelmez, tekrar açılmaz, takvime yazılmaz. |
+| Renk | Uygulamanın tamamı Odak'ın mavi-turuncu renklerinde (ana renk `#1F63D8`, vurgu `#FF8A1C`). Önceki "ana renk mor" kararının yerini alır. |
+| Puan | Değişmedi: odak süresi puana çevrilmez (Seçenek C). |

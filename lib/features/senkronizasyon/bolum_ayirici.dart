@@ -48,6 +48,8 @@ class BolumAyirici {
       'odaklar',
       'oturum',
       'uykular',
+      'kronometre',
+      'odakCanlilari',
     ],
     'denemeler': [
       'denemeler',

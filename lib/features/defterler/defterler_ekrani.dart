@@ -408,7 +408,7 @@ class _SkorKartiBileseni extends StatelessWidget {
                     skor.ad,
                     style: tema.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
-                      color: morAna,
+                      color: anaRenk,
                     ),
                   ),
                 ),
@@ -518,10 +518,10 @@ class _ZincirlerSekmesi extends StatelessWidget {
         children: [
           Card(
             elevation: 0,
-            color: morAna.withValues(alpha: 0.08),
+            color: anaRenk.withValues(alpha: 0.08),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
-              side: BorderSide(color: morAna.withValues(alpha: 0.2)),
+              side: BorderSide(color: anaRenk.withValues(alpha: 0.2)),
             ),
             child: const Padding(
               padding: EdgeInsets.all(12),
@@ -588,7 +588,7 @@ class _ZincirKarti extends StatelessWidget {
                     zincir.baslik,
                     style: tema.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
-                      color: morAna,
+                      color: anaRenk,
                     ),
                   ),
                 ),
