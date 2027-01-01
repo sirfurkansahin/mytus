@@ -13,7 +13,6 @@ import 'package:app/features/odak/akvaryum.dart';
 import 'package:app/features/odak/canli_gorunumu.dart';
 import 'package:app/features/odak/odak_kronometre.dart';
 import 'package:app/features/odak/odak_sayac_ekrani.dart';
-import 'package:app/features/odak/onceden_bitenler_ekrani.dart';
 import 'package:app/features/odak/sahne.dart';
 import 'package:app/features/takvim/konu_sec_ekrani.dart';
 import 'package:flutter/material.dart';
@@ -143,16 +142,6 @@ class _OdakEkraniState extends State<OdakEkrani> {
         onPressed: () => _konuSec(depo),
         icon: const Icon(Icons.search),
         label: const Text('Başka konu seç ve başlat'),
-      ),
-      // 1 Ocak 2027: ders listesinin altında gözden kaçtığı için kartın altına alındı.
-      const SizedBox(height: 4),
-      TextButton.icon(
-        key: const ValueKey('odak_onceden_bitenler'),
-        onPressed: () => Navigator.of(context).push<void>(
-          MaterialPageRoute<void>(builder: (_) => const OncedenBitenlerEkrani()),
-        ),
-        icon: const Icon(Icons.playlist_add_check),
-        label: const Text('Önceden bitirdiklerini işaretle'),
       ),
       const SizedBox(height: 20),
       Text(
