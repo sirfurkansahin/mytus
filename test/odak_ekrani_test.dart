@@ -8,7 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'yardimci.dart';
 
 Future<void> _bekle(WidgetTester tester) async {
-  for (var i = 0; i < 5; i++) {
+  // Sayfa geçişi (Android varsayılanı) 800 ms sürebilir.
+  for (var i = 0; i < 12; i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }
 }
