@@ -1,6 +1,7 @@
 import 'package:app/features/dersler/dialoglar.dart';
 import 'package:app/features/dersler/hazir_dersler.dart';
 import 'package:app/features/dersler/konu_ekrani.dart';
+import 'package:app/features/dersler/modeller.dart';
 import 'package:app/features/dersler/plan_deposu.dart';
 import 'package:flutter/material.dart';
 
@@ -73,6 +74,98 @@ class _DersDetayEkraniState extends State<DersDetayEkrani> {
       Navigator.of(context).pop();
       depo.dersSil(widget.dersId);
     }
+  }
+
+  /// Klasik müfredatta "Bölüm · Başlık" adlı konuları bölüm başlığı altında
+  /// toplar. Adında ayraç olmayan konular olduğu gibi listelenir.
+  List<Widget> _liste(PlanDeposu depo, List<Konu> konular,
+      {required bool grupla}) {
+    const ayrac = ' · ';
+    final duz = <Widget>[];
+    final bolumler = <String, List<Widget>>{};
+    for (final konu in konular) {
+      final i = grupla ? konu.ad.indexOf(ayrac) : -1;
+      final hedef = i < 0
+          ? duz
+          : bolumler.putIfAbsent(konu.ad.substring(0, i), () => <Widget>[]);
+      hedef.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: _konuKarti(
+            depo,
+            konu,
+            baslik: i < 0 ? null : konu.ad.substring(i + ayrac.length),
+          ),
+        ),
+      );
+    }
+    return [
+      for (final bolum in bolumler.entries)
+        ExpansionTile(
+          key: PageStorageKey<String>('bolum_${bolum.key}'),
+          tilePadding: EdgeInsets.zero,
+          shape: const Border(),
+          title: Text(
+            bolum.key,
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+          subtitle: Text('${bolum.value.length} başlık'),
+          children: bolum.value,
+        ),
+      ...duz,
+    ];
+  }
+
+  Widget _konuKarti(PlanDeposu depo, Konu konu, {String? baslik}) {
+    final tema = Theme.of(context);
+    final calisildi = depo.konuCalisildi(konu.id);
+    final turSayisi = depo.calismalarKonu(konu.id).length;
+    final altParcalar = <String>[
+      if (calisildi)
+        'Çalışıldı · $turSayisi tur'
+      else if (turSayisi > 0)
+        'Planlı · $turSayisi tur',
+      if (konu.not.isNotEmpty) 'Notu var',
+    ];
+    return Card(
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: tema.colorScheme.outlineVariant,
+        ),
+      ),
+      child: ListTile(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        leading: Icon(
+          calisildi
+              ? Icons.check_circle
+              : (turSayisi > 0
+                  ? Icons.schedule
+                  : Icons.radio_button_unchecked),
+          color: calisildi
+              ? tema.colorScheme.primary
+              : tema.colorScheme.outline,
+          size: 22,
+        ),
+        title: Text(
+          baslik ?? konu.ad,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        subtitle: altParcalar.isEmpty
+            ? null
+            : Text(altParcalar.join(' · ')),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => KonuEkrani(konuId: konu.id),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -188,61 +281,13 @@ class _DersDetayEkraniState extends State<DersDetayEkrani> {
                       ),
                     ),
                   )
-                : ListView.separated(
+                : ListView(
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                    itemCount: konular.length,
-                    separatorBuilder: (context, sira) => const SizedBox(height: 8),
-                    itemBuilder: (_, sira) {
-                      final konu = konular[sira];
-                      final calisildi = depo.konuCalisildi(konu.id);
-                      final turSayisi = depo.calismalarKonu(konu.id).length;
-                      final altParcalar = <String>[
-                        if (calisildi)
-                          'Çalışıldı · $turSayisi tur'
-                        else if (turSayisi > 0)
-                          'Planlı · $turSayisi tur',
-                        if (konu.not.isNotEmpty) 'Notu var',
-                      ];
-                      return Card(
-                        elevation: 0,
-                        margin: EdgeInsets.zero,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          side: BorderSide(
-                            color: tema.colorScheme.outlineVariant,
-                          ),
-                        ),
-                        child: ListTile(
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          leading: Icon(
-                            calisildi
-                                ? Icons.check_circle
-                                : (turSayisi > 0
-                                    ? Icons.schedule
-                                    : Icons.radio_button_unchecked),
-                            color: calisildi
-                                ? tema.colorScheme.primary
-                                : tema.colorScheme.outline,
-                            size: 22,
-                          ),
-                          title: Text(
-                            konu.ad,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          subtitle: altParcalar.isEmpty
-                              ? null
-                              : Text(altParcalar.join(' · ')),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => KonuEkrani(konuId: konu.id),
-                            ),
-                          ),
-                        ),
-                      );
-                    },
+                    children: _liste(
+                      depo,
+                      konular,
+                      grupla: depo.mufredatTuru == MufredatTuru.klasik,
+                    ),
                   ),
           ),
         ],

@@ -460,10 +460,13 @@ class PlanDeposu extends ChangeNotifier {
 
   /// Adı düzeltir: baştaki/sondaki boşlukları atar, ardışık boşlukları teke indirir.
   /// Boşsa null döner. En fazla 80 karakter.
-  static String? adTemizle(String ham) {
+  /// Konu adları "Bölüm · Başlık" biçiminde olabildiği için daha uzundur.
+  static const int konuAdiSiniri = 160;
+
+  static String? adTemizle(String ham, {int sinir = 80}) {
     final ad = ham.trim().replaceAll(RegExp(r'\s+'), ' ');
     if (ad.isEmpty) return null;
-    return ad.length > 80 ? ad.substring(0, 80) : ad;
+    return ad.length > sinir ? ad.substring(0, sinir) : ad;
   }
 
   int _yeniId() => ++_sonId;
@@ -564,7 +567,7 @@ class PlanDeposu extends ChangeNotifier {
   }
 
   Konu? _konuEkleIc(int dersId, String ham) {
-    final ad = adTemizle(ham);
+    final ad = adTemizle(ham, sinir: konuAdiSiniri);
     if (ad == null || dersBul(dersId) == null) return null;
     final kucuk = ad.toLowerCase();
     final varMi = _konular.any(
@@ -584,7 +587,7 @@ class PlanDeposu extends ChangeNotifier {
   }
 
   bool konuAdiDegistir(int id, String ham) {
-    final ad = adTemizle(ham);
+    final ad = adTemizle(ham, sinir: konuAdiSiniri);
     final indeks = _konular.indexWhere((k) => k.id == id);
     if (ad == null || indeks < 0) return false;
     final konu = _konular[indeks];
