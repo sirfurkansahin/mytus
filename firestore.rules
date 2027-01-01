@@ -53,6 +53,14 @@ rules_version = '2';
 //   - olusturanUid: string (required, matches request.auth.uid, immutable) - Kodu üreten kurucu
 //   - olusturmaTarihi: timestamp, ISO string veya int (required, <= 64 chars) - Kod üretilme zamanı
 //
+// Collection: ilerlemePaylasim
+// Document ID: {kod} (32-64 karakterlik rastgele gizli kod; 1 Ocak 2027 kullanıcı kararı "Paylaşım kodu")
+// Fields:
+//   - uid: string (required, request.auth.uid ile eşleşir) - Kaydın sahibi
+//   - veri: string (required, <= 900,000 chars) - İlerleme özeti JSON (ders/video adları, bitti bilgisi, ilk çalışma günü; not YOK)
+//   - guncellemeZamani: timestamp, ISO string veya int (optional, <= 64 chars)
+// Okuma: kodu bilen herkes tek belgeyi okuyabilir (giriş gerekmez); listeleme yasak.
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -255,6 +263,16 @@ service cloud.firestore {
              isValidTimestampOrDate('olusturmaTarihi');
     }
 
+    function isValidIlerlemePaylasim(data) {
+      return hasOnlyAllowedFields(data, ['uid', 'veri', 'guncellemeZamani']) &&
+             hasRequiredFields(data, ['uid', 'veri']) &&
+             data.uid is string &&
+             data.uid == request.auth.uid &&
+             data.veri is string &&
+             data.veri.size() <= 900000 &&
+             isValidOptionalTimestampOrDate('guncellemeZamani');
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -326,6 +344,21 @@ service cloud.firestore {
 
       // Yalnızca kodu oluşturan kurucu silebilir
       allow delete: if isAuthenticated() && resource.data.olusturanUid == request.auth.uid;
+    }
+
+    // İlerleme paylaşımı: yalnız gizli kodu bilen tek belgeyi okur; yalnız sahibi yazar/siler.
+    match /ilerlemePaylasim/{kod} {
+      allow get: if kod.size() >= 32;
+      allow list: if false;
+      allow create: if isAuthenticated() &&
+                       kod.size() >= 32 &&
+                       kod.size() <= 64 &&
+                       isValidIlerlemePaylasim(request.resource.data);
+      allow update: if isAuthenticated() &&
+                       resource.data.uid == request.auth.uid &&
+                       isValidIlerlemePaylasim(request.resource.data);
+      allow delete: if isAuthenticated() &&
+                       (resource == null || resource.data.uid == request.auth.uid);
     }
 
     // Kalan tüm doküman yolları için varsayılan ret (Default Deny)

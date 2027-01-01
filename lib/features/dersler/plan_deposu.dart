@@ -59,6 +59,11 @@ class PlanDeposu extends ChangeNotifier {
   /// KAPALI (25 Kasım 2026 kararı: paylaşım isteğe bağlı).
   bool sonDersPaylas = false;
 
+  /// İlerleme paylaşımının gizli kodu (1 Ocak 2027 kullanıcı kararı:
+  /// "Paylaşım kodu"). Doluyken ders ve video adları, bitti bilgisi ve ilk
+  /// "Çalıştım" günü `ilerlemePaylasim/{kod}` kaydına yazılır. Null = kapalı.
+  String? ilerlemePaylasimKodu;
+
   /// Tekrar planı (R0–R4) genel anahtarı. Varsayılan AÇIK (1 Aralık 2026
   /// kararı: tekrar planı isteğe bağlı; ayrıca konu konu kapatılabilir).
   /// Kapalıyken tekrar kayıtları silinmez, yalnız hiçbir yerde gösterilmez.
@@ -207,6 +212,10 @@ class PlanDeposu extends ChangeNotifier {
       sinavTarihi = tarih is String ? tarihCoz(tarih) : null;
       aktifGrupId = veri['aktifGrupId'] as String?;
       sonDersPaylas = veri['sonDersPaylas'] == true;
+      final paylasimKodu = veri['ilerlemePaylasimKodu'];
+      ilerlemePaylasimKodu = paylasimKodu is String && paylasimKodu.isNotEmpty
+          ? paylasimKodu
+          : null;
       tekrarPlaniAcik = veri['tekrarPlaniAcik'] != false;
       karsilamaTamam = veri['karsilamaTamam'] == true;
       misafirModu = veri['misafirModu'] == true;
@@ -423,6 +432,7 @@ class PlanDeposu extends ChangeNotifier {
         'sinavTarihi': sinavTarihi == null ? null : tarihAnahtari(sinavTarihi!),
         'aktifGrupId': aktifGrupId,
         'sonDersPaylas': sonDersPaylas,
+        'ilerlemePaylasimKodu': ilerlemePaylasimKodu,
         'tekrarPlaniAcik': tekrarPlaniAcik,
         'temaSecimi': temaSecimi.name,
         'mufredatTuru': mufredatTuru.name,
@@ -1049,6 +1059,25 @@ class PlanDeposu extends ChangeNotifier {
     _degisti();
   }
 
+  /// İlerleme paylaşımını açar: kod yoksa 32 karakterlik rastgele kod üretir.
+  void ilerlemePaylasiminiAc() {
+    if (ilerlemePaylasimKodu != null) return;
+    const harfler = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    final rastgele = math.Random.secure();
+    ilerlemePaylasimKodu = String.fromCharCodes([
+      for (var i = 0; i < 32; i++)
+        harfler.codeUnitAt(rastgele.nextInt(harfler.length)),
+    ]);
+    _degisti();
+  }
+
+  /// İlerleme paylaşımını kapatır (kayıt paylaşım servisi tarafından silinir).
+  void ilerlemePaylasiminiKapat() {
+    if (ilerlemePaylasimKodu == null) return;
+    ilerlemePaylasimKodu = null;
+    _degisti();
+  }
+
   void temaBelirle(TemaSecimi yeni) {
     if (temaSecimi == yeni) return;
     temaSecimi = yeni;
@@ -1069,6 +1098,7 @@ class PlanDeposu extends ChangeNotifier {
   Future<void> tumVerileriSifirla() async {
     _bilinmeyenAlanlar = {};
     sonDersPaylas = false;
+    ilerlemePaylasimKodu = null;
     tekrarPlaniAcik = true;
     _sonId = 0;
     _dersler.clear();

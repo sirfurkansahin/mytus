@@ -1,6 +1,10 @@
 # HANDOFF.md: Devir notu
 
-Son guncelleme: 1 Ocak 2027 (`claude/odak-modulu`, PR #27 ile `main`'de, kullanıcının 1 Ocak "Birleştir" onayıyla).
+Son guncelleme: 1 Ocak 2027 (`claude/ilerleme-paylasimi`, onay bekliyor).
+
+## 1 Ocak 2027, İlerleme paylaşımı (`claude/ilerleme-paylasimi`, main'e birleştirilmedi)
+- Kararlar: DECISIONS.md > "İlerleme Paylaşımı". Kod: `lib/features/paylasim/` (özet, gönderim servisi, Ayarlar kartı), `PlanDeposu.ilerlemePaylasimKodu`, `main.dart` bağlantısı, `firestore.rules` yeni `ilerlemePaylasim` bloğu. Test: `test/ilerleme_paylasimi_test.dart`.
+- Birleştirmeden sonra: `firestore.rules` Firebase konsolunda (Firestore > Kurallar) elle yayınlanmalı; yoksa yazma reddedilir.
 
 ## 1 Ocak 2027, Odak modülü (`claude/odak-modulu`, PR #27)
 - Kararlar: DECISIONS.md > "Odak Modülü". Kod: `lib/features/odak/`.

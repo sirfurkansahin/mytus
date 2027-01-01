@@ -13,6 +13,7 @@ import 'package:app/features/dersler/hazir_dersler.dart';
 import 'package:app/features/dersler/modeller.dart';
 import 'package:app/features/dersler/plan_deposu.dart';
 import 'package:app/features/grup/grup_ekrani.dart';
+import 'package:app/features/paylasim/ilerleme_paylasim_karti.dart';
 import 'package:app/features/ft_time/ft_native.dart';
 import 'package:app/features/ft_time/ft_test_screen.dart';
 import 'package:app/features/ft_time/pil_rehberi.dart';
@@ -239,7 +240,7 @@ class AyarlarEkrani extends StatelessWidget {
                 children: [
                   _baslik(context, 'HESAP VE BULUT'),
                   if (kimlik.aktifKullanici != null)
-                    const HesapKarti()
+                    ...const [HesapKarti(), IlerlemePaylasimKarti()]
                   else
                     const _BulutaBaglanKarti(),
                 ],

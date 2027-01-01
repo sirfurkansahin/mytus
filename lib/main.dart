@@ -8,6 +8,7 @@ import 'package:app/features/auth/kimlik_servisi.dart';
 import 'package:app/features/dersler/plan_deposu.dart';
 import 'package:app/features/ft_time/ft_native.dart';
 import 'package:app/features/karsilama/karsilama_ekrani.dart';
+import 'package:app/features/paylasim/ilerleme_paylasimi.dart';
 import 'package:app/features/senkronizasyon/bulut_kaynagi.dart';
 import 'package:app/features/senkronizasyon/bulut_senkron_servisi.dart';
 import 'package:app/features/senkronizasyon/cakisma_dialogu.dart';
@@ -19,6 +20,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   KimlikServisi? kimlikServisi;
   BulutSenkronServisi? senkronServisi;
+  IlerlemeHedefi? ilerlemeHedefi;
   if (FirebaseAyarlari.yapilandirildiMi) {
     try {
       await Firebase.initializeApp(options: FirebaseAyarlari.webSecenekleri);
@@ -27,27 +29,32 @@ Future<void> main() async {
         yerelKayit: const DosyaKaydi(),
         bulutKaynagi: FirestoreBulutKaynagi(),
       );
+      ilerlemeHedefi = FirestoreIlerlemeHedefi();
     } catch (_) {
       kimlikServisi = null;
       senkronServisi = null;
+      ilerlemeHedefi = null;
     }
   }
   runApp(
     MyTusApp(
       kimlikServisi: kimlikServisi,
       senkronServisi: senkronServisi,
+      ilerlemeHedefi: ilerlemeHedefi,
     ),
   );
 }
 
 class MyTusApp extends StatefulWidget {
-  /// [deposu], [ftNative], [kimlikServisi] ve [senkronServisi] testlerde dışarıdan verilebilir.
+  /// [deposu], [ftNative], [kimlikServisi], [senkronServisi] ve
+  /// [ilerlemeHedefi] testlerde dışarıdan verilebilir.
   const MyTusApp({
     super.key,
     this.deposu,
     this.ftNative = const FtNative(),
     this.kimlikServisi,
     this.senkronServisi,
+    this.ilerlemeHedefi,
   });
 
   final PlanDeposu? deposu;
@@ -55,12 +62,16 @@ class MyTusApp extends StatefulWidget {
   final KimlikServisi? kimlikServisi;
   final BulutSenkronServisi? senkronServisi;
 
+  /// İlerleme paylaşım kaydının yazılacağı yer (Ayarlar'da açılırsa).
+  final IlerlemeHedefi? ilerlemeHedefi;
+
   @override
   State<MyTusApp> createState() => _MyTusAppState();
 }
 
 class _MyTusAppState extends State<MyTusApp> {
   late final PlanDeposu _deposu;
+  IlerlemePaylasimi? _ilerlemePaylasimi;
   String? _sonOturumUid;
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
 
@@ -73,6 +84,15 @@ class _MyTusAppState extends State<MyTusApp> {
     senkron?.depoBagla(_deposu);
     if (_deposu.durum == YuklemeDurumu.yukleniyor) {
       _deposu.yukle();
+    }
+    final hedef = widget.ilerlemeHedefi;
+    final kimlik = widget.kimlikServisi;
+    if (hedef != null && kimlik != null) {
+      _ilerlemePaylasimi = IlerlemePaylasimi(
+        depo: _deposu,
+        hedef: hedef,
+        aktifUid: () => kimlik.aktifKullanici?.uid,
+      )..baslat();
     }
     widget.kimlikServisi?.addListener(_oturumDegisti);
     widget.senkronServisi?.addListener(_senkronDegisti);
@@ -109,6 +129,7 @@ class _MyTusAppState extends State<MyTusApp> {
       _sonOturumUid = aktif.uid;
       _deposu.misafirModunuAyarla(false);
       senkron.oturumAcildi(aktif);
+      _ilerlemePaylasimi?.tetikle();
     } else if (aktif == null && _sonOturumUid != null) {
       _sonOturumUid = null;
     }
@@ -118,6 +139,7 @@ class _MyTusAppState extends State<MyTusApp> {
   void dispose() {
     widget.kimlikServisi?.removeListener(_oturumDegisti);
     widget.senkronServisi?.removeListener(_senkronDegisti);
+    _ilerlemePaylasimi?.durdur();
     if (widget.deposu == null) {
       _deposu.dispose();
     }
