@@ -2,6 +2,13 @@
 
 Son guncelleme: 8 Aralık 2026 (`model2/bugun-toplu-konu-ekle`, PR #25 ile `main`'de).
 
+## 1 Ocak 2027, Klasik Branşlar konuları ve bölüm gruplaması (`claude/klasik-konular`, kullanıcının "canlıya gönder" onayıyla)
+- `klasikDersler` içine 11 derste 1110 konu eklendi ("Bölüm · Başlık"), kullanıcının ders notlarının içindekiler listelerinden. Fizyoloji'de içindekiler yoktu; 52 başlık sayfa başlıklarından çıkarıldı, kontrol edilmeli.
+- Ders ekranında (yalnız Klasik) konular bölüm altında açılır kapanır gruplanır.
+- Konu adı sınırı 80 → 160.
+- Mevcut hesaplara konular kendiliğinden gelmez; müfredat değiştirmek verileri siler.
+- Açık: takvimdeki konu seçme ekranı hâlâ düz liste.
+
 ## Durum
 - **8 Aralık 2026, Bugün ekranı toplu konu ekleme düzeltmesi (`model2/bugun-toplu-konu-ekle`, PR #25 ile `main`'de, kullanıcının 8 Aralık onayıyla):**
   - `BugunEkrani._buguneKonuYerlestir` (`lib/features/bugun/bugun_ekrani.dart`) yalnızca tekil `int` beklediği için kutucuklarla çoklu konu veya "Dersler (Toplu Ekle)" sekmesinden ders seçilip "Takvime Ekle" (`List<int>`) basıldığında oluşan tip hatası giderildi.
