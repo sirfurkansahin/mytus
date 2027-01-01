@@ -11,7 +11,6 @@ import 'package:app/features/dersler/plan_deposu.dart';
 import 'package:app/features/kutuphane/hazir_klasorler.dart';
 import 'package:app/features/kutuphane/modeller.dart';
 import 'package:app/features/kutuphane/speetus_eslesme.dart';
-import 'package:app/features/senkronizasyon/bolum_ayirici.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Future<PlanDeposu> _doluDepo([BellekKaydi? kayit]) async {
@@ -155,32 +154,37 @@ void main() {
     });
   });
 
-  group('ilk açılış taraması', () {
-    test('eski kayıtta önceden bitenlerin bölümleri bir kez işaretlenir', () async {
+  group('açılış taraması', () {
+    test('eski kayıtta önceden bitenlerin bölümleri açılışta işaretlenir', () async {
       final kayit = BellekKaydi();
       final d = await _doluDepo(kayit);
       await d.hazirKlasorYukle('speetus_5_baski');
       final bolumId = speetusBolumId(d.siradakiKonu()!.ad)!;
       final son = _bolumunKonulari(d, bolumId).last;
-      // Eski sürümün kaydı: önceden bitti işaretli, bölüm işaretsiz, bayrak yok.
+      final sira = d.siraliKonular;
+      // Eski sürümün kaydı: önceden bitti işaretli, bölüm işaretsiz.
       final veri = d.toJson();
-      veri.remove('speetusKitapEsitlendi');
       veri['konular'] = [
-        for (final k in d.siraliKonular)
-          k.kopya(oncedenBitti: d.siraliKonular.indexOf(k) <= d.siraliKonular.indexOf(son)).toJson(),
+        for (var i = 0; i < sira.length; i++)
+          sira[i].kopya(oncedenBitti: i <= sira.indexOf(son)).toJson(),
       ];
       await kayit.yaz(jsonEncode(veri));
       final yeni = PlanDeposu(kayit: kayit, kayitGecikmesi: Duration.zero);
       await yeni.yukle();
       expect(_bolum(yeni, bolumId).tamamlandi, isTrue);
-      expect(yeni.toJson()['speetusKitapEsitlendi'], isTrue);
+      expect(kayit.icerik, contains('"tamamlandi":true'));
     });
 
-    test('bayrak bulutta kütüphane bölümünde saklanır', () async {
-      final d = await _doluDepo();
-      final bolumler = BolumAyirici.ayir(d.toJson()).bolumler;
-      final kutuphane = jsonDecode(bolumler['kutuphane']!) as Map;
-      expect(kutuphane.containsKey('speetusKitapEsitlendi'), isTrue);
+    test('işaretlenecek bölüm yoksa açılışta veri değişmez', () async {
+      final kayit = BellekKaydi();
+      final d = await _doluDepo(kayit);
+      await d.hazirKlasorYukle('speetus_5_baski');
+      await d.hemenKaydet();
+      final once = kayit.icerik;
+      final yeni = PlanDeposu(kayit: kayit, kayitGecikmesi: Duration.zero);
+      await yeni.yukle();
+      expect(kayit.icerik, once);
+      expect(yeni.kitaplar.expand((k) => k.bolumler).where((b) => b.tamamlandi), isEmpty);
     });
   });
 }

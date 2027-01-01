@@ -113,9 +113,6 @@ class PlanDeposu extends ChangeNotifier {
 
   /// Yüklenen kayıttan kaldırılmış bir içerik atıldı; temiz hâl kaydedilmeli.
   bool _temizlikKaydiGerekli = false;
-
-  /// SpeeTUS konu–kitap bölümü eşleşmesinin ilk (geriye dönük) taraması yapıldı mı?
-  bool _speetusKitapEsitlendi = false;
   bool _kurtarmaModuAktif = false;
   String _hedefYatisSaati = '23:30';
   String _hedefKalkisSaati = '07:30';
@@ -405,14 +402,10 @@ class PlanDeposu extends ChangeNotifier {
         ..clear()
         ..addAll(kitaplar);
       if (ornekKitapAtildi) _temizlikKaydiGerekli = true;
-      _speetusKitapEsitlendi = veri['speetusKitapEsitlendi'] as bool? ?? false;
-      if (!_speetusKitapEsitlendi) {
-        // İlk açılışta önceden bitmiş videoların (Odak'tan aktarılan 59 video
-        // dahil) bölümleri de işaretlenir; tarama bir kez yapılır.
-        _speetusBolumleriniIsaretle();
-        _speetusKitapEsitlendi = true;
-        _temizlikKaydiGerekli = true;
-      }
+      // Açılışta, videoları bitmiş ama işaretsiz SpeeTUS bölümleri işaretlenir
+      // (önceki sürümde bitenler ve Odak'tan aktarılan 59 video dahil).
+      // İşaretlenecek bölüm yoksa veri hiç değişmez.
+      if (_speetusBolumleriniIsaretle()) _temizlikKaydiGerekli = true;
       _kurtarmaModuAktif = veri['kurtarmaModuAktif'] as bool? ?? false;
       _hedefYatisSaati = veri['hedefYatisSaati'] as String? ?? '23:30';
       _hedefKalkisSaati = veri['hedefKalkisSaati'] as String? ?? '07:30';
@@ -470,7 +463,6 @@ class PlanDeposu extends ChangeNotifier {
         'vakaKartlari': [for (final v in _vakaKartlari) v.toJson()],
         'uykular': [for (final u in _uykular) u.toJson()],
         'kitaplar': [for (final k in _kitaplar) k.toJson()],
-        'speetusKitapEsitlendi': _speetusKitapEsitlendi,
         'kurtarmaModuAktif': _kurtarmaModuAktif,
         'hedefYatisSaati': _hedefYatisSaati,
         'hedefKalkisSaati': _hedefKalkisSaati,

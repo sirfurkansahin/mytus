@@ -64,7 +64,6 @@ class BolumAyirici {
     ],
     'kutuphane': [
       'kitaplar',
-      'speetusKitapEsitlendi',
     ],
   };
 

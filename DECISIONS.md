@@ -270,5 +270,5 @@ Kullanıcının Claude'da kullandığı "Odak" sayfası MY TUS'a modül olarak e
 - Birden çok videosu olan bölüm, ona bağlı tüm videolar bitince işaretlenir.
 - Kitapta ayrı bölümü olmayan 3 video en yakın bölüme bağlı: Anatomi Duyu Organları Kulak ve Göz → Sinir Sistemi Anatomisi; Sıvı Elektrolit Dengesi ve Asit Baz Bozuklukları → Dahiliye Nefroloji.
 - Kitap kütüphanede yoksa bir şey olmaz; SpeeTUS klasörü eklendiği an videoları bitmiş bölümler işaretlenir. Kitaplar kendiliğinden eklenmez.
-- Odak'tan "önceden bitti" diye aktarılan videolar da sayılır (puan ve tekrar yine yok). Eski kayıtlar için ilk açılışta bir kez tarama yapılır (`speetusKitapEsitlendi`, bulutta `kutuphane` bölümünde).
-- İşaret kendiliğinden kaldırılmaz: "Çalıştım" geri alınsa da bölüm işaretli kalır; elle kaldırılan işaret yalnız o bölümün bir videosu yeniden bitince geri gelir.
+- Odak'tan "önceden bitti" diye aktarılan videolar da sayılır (puan ve tekrar yine yok). Açılışta da tarama yapılır: videoları bitmiş ama işaretsiz bölümler işaretlenir (eski kayıtlar için); işaretlenecek bölüm yoksa veri değişmez.
+- İşaret kendiliğinden kaldırılmaz: "Çalıştım" geri alınsa da bölüm işaretli kalır. Tüm videoları bitmiş bir bölümün işareti elle kaldırılırsa bir sonraki açılışta geri gelir.
