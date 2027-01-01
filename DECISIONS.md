@@ -254,6 +254,6 @@ Kullanıcının Claude'da kullandığı "Odak" sayfası MY TUS'a modül olarak e
 | Canlı çizimleri | `flutter_svg` paketiyle, Odak'taki 40 canlının çizimleri aynen (5 yaşam alanı, 4 büyüme aşaması: 5 / 15 / 25 dk). Her dersin bir canlısı var; ilk açılışta rastgele ve farklı atanır, elle değiştirilebilir. Kuyruk sallama hareketi yok; canlı bütün olarak yüzer ve süzülür. |
 | İstatistik | Odak sekmesinde (bugün/hafta süresi, haftalık akvaryum, Test görünümü, derslere ve konulara göre süre). İlerleme ekranındaki gizli odak kutuları da açıldı (`odakIstatistigiAcik`). "Biten döngü" kutusu gizli kalır. |
 | Tekrar aralıkları | MY TUS'un mevcut tablosu kalır (kullanıcı Odak için seçtiği sabit 1/7/30/60 aralığından vazgeçti). |
-| Önceden biten videolar | "Önceden bitirdiklerini işaretle": son bitirilen video seçilir, ders sırasıyla öncekilerin hepsi bitti sayılır (`Konu.oncedenBitti`). Puan gelmez, tekrar açılmaz, takvime yazılmaz. |
+| Önceden biten videolar | "Önceden bitirdiklerini işaretle": son bitirilen video seçilir, ders sırasıyla öncekilerin hepsi bitti sayılır (`Konu.oncedenBitti`). Puan gelmez, tekrar açılmaz, takvime yazılmaz. **(Değişti, 1 Ocak 2027:** kullanıcı aktarımı yaptıktan sonra ekranın kaldırılmasını istedi. Düğme ve ekran kaldırıldı; yapılmış işaretler (`Konu.oncedenBitti`) kayıtta kalır ve konular bitti sayılmaya devam eder.) |
 | Renk | Uygulamanın tamamı Odak'ın mavi-turuncu renklerinde (ana renk `#1F63D8`, vurgu `#FF8A1C`). Önceki "ana renk mor" kararının yerini alır. |
 | Puan | Değişmedi: odak süresi puana çevrilmez (Seçenek C). |

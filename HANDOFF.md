@@ -12,6 +12,7 @@ Son guncelleme: 1 Ocak 2027 (`claude/odak-modulu`, PR #27 ile `main`'de, kullan�
 - Yeni bağımlılık: `flutter_svg` (kullanıcı onayladı). `pubspec.lock` CI'da güncellenir, depoya yazılmadı.
 - Testler: `test/odak_modulu_test.dart`, `test/odak_ekrani_test.dart`; İlerleme testi yeni bayrağa bağlandı.
 - 1 Ocak 2027 (`claude/onceden-bitenler-test`, PR #28): "Önceden bitirdiklerini işaretle" düğmesi ders listesinin altında gözden kaçtığı için "Başka konu seç"in altına alındı; ekran için uçtan uca test eklendi (`test/onceden_bitenler_test.dart`).
+- 1 Ocak 2027 (`claude/onceden-bitenler-kaldir`): kullanıcı isteğiyle "Önceden bitirdiklerini işaretle" düğmesi ve ekranı (`onceden_bitenler_ekrani.dart`) ile testi kaldırıldı. `Konu.oncedenBitti` ve `PlanDeposu.oncedenBitenleriAyarla` duruyor: yapılmış 59 işaret bitti sayılmaya devam eder.
 - Bilinen: kuyruk hareketi yok; Odak sekmesinde sürekli animasyon olduğu için o sekme `pumpAndSettle` ile test edilemez (testler `pump` kullanır).
 
 ## 1 Ocak 2027, Klasik Branşlar konuları ve bölüm gruplaması (`claude/klasik-konular`, kullanıcının "canlıya gönder" onayıyla)
