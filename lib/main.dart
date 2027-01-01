@@ -144,15 +144,19 @@ class _MyTusAppState extends State<MyTusApp> {
           navigatorKey: _navigatorKey,
           title: 'MY TUS',
           debugShowCheckedModeBanner: false,
-          // Ana renk mor (onaylı tasarım). Tema kullanıcı tercihini veya telefonun ayarını izler.
+          // Ana renk mavi, vurgu turuncu (1 Ocak 2027 kullanıcı kararı). Tema kullanıcı tercihini veya telefonun ayarını izler.
           theme: ThemeData(
             useMaterial3: true,
             colorScheme: ColorScheme.fromSeed(
-              seedColor: morAna,
+              seedColor: anaRenk,
               surface: acikZemin,
             ).copyWith(
-              primary: morAna,
+              primary: anaRenk,
               onPrimary: Colors.white,
+              secondary: turuncuVurgu,
+              onSecondary: Colors.white,
+              tertiary: turuncuDerin,
+              onTertiary: Colors.white,
             ),
             scaffoldBackgroundColor: acikZemin,
             cardTheme: CardThemeData(
@@ -166,7 +170,7 @@ class _MyTusAppState extends State<MyTusApp> {
             navigationBarTheme: NavigationBarThemeData(
               height: 64,
               elevation: 0,
-              indicatorColor: morAna.withValues(alpha: 0.12),
+              indicatorColor: anaRenk.withValues(alpha: 0.12),
               labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
             ),
             materialTapTargetSize: MaterialTapTargetSize.padded,
@@ -174,12 +178,16 @@ class _MyTusAppState extends State<MyTusApp> {
           darkTheme: ThemeData(
             useMaterial3: true,
             colorScheme: ColorScheme.fromSeed(
-              seedColor: morAna,
+              seedColor: anaRenk,
               brightness: Brightness.dark,
               surface: koyuZemin,
             ).copyWith(
-              primary: const Color(0xFF9D8DF1),
+              primary: anaRenkKoyuTema,
               onPrimary: Colors.white,
+              secondary: turuncuVurgu,
+              onSecondary: Colors.white,
+              tertiary: turuncuVurgu,
+              onTertiary: Colors.white,
             ),
             scaffoldBackgroundColor: koyuZemin,
             cardTheme: CardThemeData(
@@ -194,7 +202,7 @@ class _MyTusAppState extends State<MyTusApp> {
               height: 64,
               elevation: 0,
               backgroundColor: koyuZemin,
-              indicatorColor: morAna.withValues(alpha: 0.3),
+              indicatorColor: anaRenk.withValues(alpha: 0.3),
               labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
             ),
             materialTapTargetSize: MaterialTapTargetSize.padded,

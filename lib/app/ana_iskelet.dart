@@ -6,10 +6,12 @@ import 'package:app/features/ft_time/ft_ekrani.dart';
 import 'package:app/features/ft_time/ft_kontrol.dart';
 import 'package:app/features/ft_time/ft_native.dart';
 import 'package:app/features/kutuphane/kutuphane_ekrani.dart';
+import 'package:app/features/odak/odak_ekrani.dart';
 import 'package:app/features/takvim/takvim_ekrani.dart';
 import 'package:flutter/material.dart';
 
-/// Alt menülü ana çerçeve: Bugün · Dersler · Takvim · (Kütüphane / F.T. time).
+/// Alt menülü ana çerçeve: Bugün · Dersler · Takvim · (Kütüphane / F.T. time) · Odak.
+/// 5. sekme Odak: 1 Ocak 2027 kullanıcı kararı (diğer sekmeler yerinde kalır).
 class AnaIskelet extends StatefulWidget {
   const AnaIskelet({super.key, this.ftNative = const FtNative()});
 
@@ -50,6 +52,8 @@ class _AnaIskeletState extends State<AnaIskelet> with WidgetsBindingObserver {
 
   final Set<int> _acilanlar = {0};
 
+  static const int _sekmeSayisi = odakModuluAcik ? 5 : 4;
+
   Widget _sekmeIcerigi(int sira) {
     if (!_acilanlar.contains(sira)) return const SizedBox.shrink();
     switch (sira) {
@@ -59,8 +63,10 @@ class _AnaIskeletState extends State<AnaIskelet> with WidgetsBindingObserver {
         return const DerslerEkrani();
       case 2:
         return const TakvimEkrani();
-      default:
+      case 3:
         return ftTimeAcik ? FtEkrani(kontrol: _ftKontrol) : const KutuphaneEkrani();
+      default:
+        return const OdakEkrani();
     }
   }
 
@@ -69,7 +75,7 @@ class _AnaIskeletState extends State<AnaIskelet> with WidgetsBindingObserver {
     return Scaffold(
       body: IndexedStack(
         index: _sekme,
-        children: [for (var i = 0; i < 4; i++) _sekmeIcerigi(i)],
+        children: [for (var i = 0; i < _sekmeSayisi; i++) _sekmeIcerigi(i)],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _sekme,
@@ -104,6 +110,12 @@ class _AnaIskeletState extends State<AnaIskelet> with WidgetsBindingObserver {
               icon: Icon(Icons.local_library_outlined),
               selectedIcon: Icon(Icons.local_library),
               label: 'Kütüphane',
+            ),
+          if (odakModuluAcik)
+            NavigationDestination(
+              icon: Icon(Icons.water_outlined),
+              selectedIcon: Icon(Icons.water),
+              label: 'Odak',
             ),
         ],
       ),

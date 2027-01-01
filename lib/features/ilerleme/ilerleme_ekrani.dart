@@ -39,7 +39,7 @@ class _IlerlemeEkraniState extends State<IlerlemeEkrani> {
     final metin = '''
 🎯 MY TUS · Haftalık Çalışma Raporu
 📅 Sınav: ${tarihYaz(sinav)} ($kalan gün kaldı)
-${ftTimeAcik ? '⏱️ Odak Süresi: ${ozet.odakDakika ~/ 60} sa ${ozet.odakDakika % 60} dk\n' : ''}📚 Tamamlanan Konu: ${genel.calisilanKonu}/${genel.toplamKonu} (%${genel.yuzde})
+${odakIstatistigiAcik ? '⏱️ Odak Süresi: ${ozet.odakDakika ~/ 60} sa ${ozet.odakDakika % 60} dk\n' : ''}📚 Tamamlanan Konu: ${genel.calisilanKonu}/${genel.toplamKonu} (%${genel.yuzde})
 🔄 Toplam Tekrar: ${genel.toplamTekrar}
 📝 Bugün Çözülen Soru: $bugunkuSoru
 📊 Son Deneme: $sonDenemeStr
@@ -128,8 +128,8 @@ ${ftTimeAcik ? '⏱️ Odak Süresi: ${ozet.odakDakika ~/ 60} sa ${ozet.odakDaki
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      // Odak süresi yalnız F.T. time açıkken (27 Kasım 2026 kararı).
-                      if (ftTimeAcik) ...[
+                      // Odak süresi yalnız sayaç açıkken (27 Kasım 2026; 1 Ocak 2027 Odak modülü).
+                      if (odakIstatistigiAcik) ...[
                         Expanded(
                           child: _OzetKutusu(
                             baslik: 'Odak',
@@ -258,12 +258,15 @@ ${ftTimeAcik ? '⏱️ Odak Süresi: ${ozet.odakDakika ~/ 60} sa ${ozet.odakDaki
               Expanded(
                 child: _Kutu(deger: '${ozet.calisilanKonu}', etiket: 'Çalışılan konu'),
               ),
-              // Döngü ve odak süresi yalnız F.T. time açıkken (27 Kasım 2026 kararı).
+              // Döngü yalnız F.T. time açıkken (27 Kasım 2026 kararı); Odak modülünde
+              // döngü yok, yalnız odak süresi gösterilir (1 Ocak 2027).
               if (ftTimeAcik) ...[
                 const SizedBox(width: 10),
                 Expanded(
                   child: _Kutu(deger: '${ozet.bitenDongu}', etiket: 'Biten döngü'),
                 ),
+              ],
+              if (odakIstatistigiAcik) ...[
                 const SizedBox(width: 10),
                 Expanded(
                   child: _Kutu(
@@ -291,7 +294,7 @@ ${ftTimeAcik ? '⏱️ Odak Süresi: ${ozet.odakDakika ~/ 60} sa ${ozet.odakDaki
           ),
           // Odak grafiği ve derslere göre odak yalnız sayaç açıkken
           // (1 Aralık 2026 kullanıcı kararı; sayaç kapalıyken hep boş kalıyor).
-          if (ftTimeAcik) ...[
+          if (odakIstatistigiAcik) ...[
             const SizedBox(height: 24),
             Text(
               'Günlük odak süresi (dk)',
@@ -326,8 +329,8 @@ ${ftTimeAcik ? '⏱️ Odak Süresi: ${ozet.odakDakika ~/ 60} sa ${ozet.odakDaki
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text(
                   ozet.bos
-                      ? 'Bu hafta henüz kayıt yok. F.T. time ile bir konu seçip odaklan; dersler burada görünür.'
-                      : 'Bu hafta konu seçerek yapılmış odak yok. F.T. time\'da konu seçersen dersler burada görünür.',
+                      ? 'Bu hafta henüz kayıt yok. Odak sekmesinde bir konu başlat; dersler burada görünür.'
+                      : 'Bu hafta konu seçerek yapılmış odak yok. Odak sekmesinde konu seçersen dersler burada görünür.',
                   style: tema.textTheme.bodyMedium?.copyWith(color: soluk),
                 ),
               ),

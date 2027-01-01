@@ -208,7 +208,7 @@ class _GirisEkraniState extends State<GirisEkrani> {
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: morAna,
+                        color: anaRenk,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: const Text(

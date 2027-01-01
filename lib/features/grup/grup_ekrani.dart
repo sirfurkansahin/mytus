@@ -349,22 +349,22 @@ class _GrupYokEkrani extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: morAna.withValues(alpha: 0.08),
+            color: anaRenk.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: morAna.withValues(alpha: 0.2)),
+            border: Border.all(color: anaRenk.withValues(alpha: 0.2)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  const Icon(Icons.groups_rounded, color: morAna, size: 28),
+                  const Icon(Icons.groups_rounded, color: anaRenk, size: 28),
                   const SizedBox(width: 10),
                   Text(
                     'TUS Çalışma Grubu',
                     style: tema.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
-                      color: morAna,
+                      color: anaRenk,
                     ),
                   ),
                 ],
@@ -542,14 +542,14 @@ class _GrupIcerigi extends StatelessWidget {
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                morAna.withValues(alpha: 0.12),
-                morAna.withValues(alpha: 0.04),
+                anaRenk.withValues(alpha: 0.12),
+                anaRenk.withValues(alpha: 0.04),
               ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: morAna.withValues(alpha: 0.3)),
+            border: Border.all(color: anaRenk.withValues(alpha: 0.3)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -610,7 +610,7 @@ class _GrupIcerigi extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.share_outlined, size: 18, color: morAna),
+                      const Icon(Icons.share_outlined, size: 18, color: anaRenk),
                       const SizedBox(width: 10),
                       Text(
                         'Davet Kodu: ',
@@ -625,11 +625,11 @@ class _GrupIcerigi extends StatelessWidget {
                           fontSize: 15,
                           fontWeight: FontWeight.w900,
                           letterSpacing: 1.5,
-                          color: morAna,
+                          color: anaRenk,
                         ),
                       ),
                       const Spacer(),
-                      const Icon(Icons.copy_rounded, size: 18, color: morAna),
+                      const Icon(Icons.copy_rounded, size: 18, color: anaRenk),
                     ],
                   ),
                 ),
@@ -736,12 +736,12 @@ class _SiralamaListesi extends StatelessWidget {
                   borderRadius: BorderRadius.circular(14),
                   side: BorderSide(
                     color: benMiyim
-                        ? morAna.withValues(alpha: 0.5)
+                        ? anaRenk.withValues(alpha: 0.5)
                         : tema.colorScheme.outlineVariant.withValues(alpha: 0.5),
                     width: benMiyim ? 1.5 : 1,
                   ),
                 ),
-                color: benMiyim ? morAna.withValues(alpha: 0.05) : null,
+                color: benMiyim ? anaRenk.withValues(alpha: 0.05) : null,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   child: Row(
@@ -766,7 +766,7 @@ class _SiralamaListesi extends StatelessWidget {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                                     decoration: BoxDecoration(
-                                      color: morAna,
+                                      color: anaRenk,
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                     child: const Text(
@@ -797,7 +797,7 @@ class _SiralamaListesi extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w900,
-                              color: benMiyim ? morAna : tema.colorScheme.primary,
+                              color: benMiyim ? anaRenk : tema.colorScheme.primary,
                             ),
                           ),
                           Text(
@@ -899,8 +899,8 @@ class _OrtakHedefPaneli extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: durum.soruOrani,
                 minHeight: 8,
-                color: morAna,
-                backgroundColor: morAna.withValues(alpha: 0.15),
+                color: anaRenk,
+                backgroundColor: anaRenk.withValues(alpha: 0.15),
               ),
             ),
 

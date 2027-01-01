@@ -19,3 +19,11 @@ const bool odakPuaniSorulsun = false;
 
 /// K7: Deneme girişinde soru bazlı güven matrisi.
 const bool soruBazliGuvenAcik = false;
+
+/// Odak modülü (1 Ocak 2027 kullanıcı kararı): serbest sayaç, canlılar ve
+/// haftalık akvaryum, alt menüde 5. sekme "Odak". Eski F.T. time gizli kalır.
+const bool odakModuluAcik = true;
+
+/// İlerleme ekranındaki odak süresi kutuları, odak grafiği ve derslere göre
+/// odak listesi: F.T. time ya da Odak modülü açıksa gösterilir.
+const bool odakIstatistigiAcik = ftTimeAcik || odakModuluAcik;

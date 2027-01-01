@@ -445,12 +445,13 @@ void ilerlemeTestleri() {
     expect(find.text('Bu hafta'), findsOneWidget);
     // F.T. time gizliyken döngü ve odak kutuları gösterilmez (27 Kasım 2026).
     expect(find.text('Biten döngü'), ftTimeAcik ? findsOneWidget : findsNothing);
-    // Odak grafiği ve derslere göre odak listesi yalnız sayaç açıkken.
-    expect(find.text('25 dk'), ftTimeAcik ? findsWidgets : findsNothing);
-    expect(find.text(ilkDers.ad), ftTimeAcik ? findsOneWidget : findsNothing);
+    // Odak grafiği ve derslere göre odak listesi yalnız sayaç (F.T. time ya da
+    // Odak modülü) açıkken.
+    expect(find.text('25 dk'), odakIstatistigiAcik ? findsWidgets : findsNothing);
+    expect(find.text(ilkDers.ad), odakIstatistigiAcik ? findsOneWidget : findsNothing);
     expect(
       find.text('Günlük odak süresi (dk)'),
-      ftTimeAcik ? findsOneWidget : findsNothing,
+      odakIstatistigiAcik ? findsOneWidget : findsNothing,
     );
     // Seçenek C: haftanın puanı konu (10) ve sorudan (1) gelir; 25 dakikalık
     // odak puana çevrilmez.
@@ -463,7 +464,7 @@ void ilerlemeTestleri() {
     expect(find.text('Bu hafta'), findsNothing);
     expect(
       find.textContaining('henüz kayıt yok'),
-      ftTimeAcik ? findsOneWidget : findsNothing,
+      odakIstatistigiAcik ? findsOneWidget : findsNothing,
     );
     // F.T. time gizliyken ekran sayaca yönlendirmez.
     if (!ftTimeAcik) expect(find.textContaining('F.T. time'), findsNothing);

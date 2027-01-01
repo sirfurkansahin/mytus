@@ -173,7 +173,7 @@ class _KarsilamaEkraniState extends State<KarsilamaEkrani> {
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: morAna,
+                        color: anaRenk,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: const Text(

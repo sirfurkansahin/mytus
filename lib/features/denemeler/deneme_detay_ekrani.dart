@@ -239,10 +239,10 @@ class _PuanNetKarti extends StatelessWidget {
     final tema = Theme.of(context);
     return Card(
       elevation: 0,
-      color: morAna.withValues(alpha: 0.08),
+      color: anaRenk.withValues(alpha: 0.08),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: morAna.withValues(alpha: 0.25)),
+        side: BorderSide(color: anaRenk.withValues(alpha: 0.25)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -265,7 +265,7 @@ class _PuanNetKarti extends StatelessWidget {
                       '${deneme.toplamNet.toStringAsFixed(2)} Net',
                       style: tema.textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.w900,
-                        color: morAna,
+                        color: anaRenk,
                       ),
                     ),
                   ],
@@ -273,7 +273,7 @@ class _PuanNetKarti extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   decoration: BoxDecoration(
-                    color: morAna,
+                    color: anaRenk,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Column(
@@ -513,7 +513,7 @@ class _KalibrasyonKarti extends StatelessWidget {
                   child: _MiniKutu(
                     baslik: 'Test Kaygısı',
                     deger: '$kaygi / 10',
-                    renk: kaygi >= 7 ? Colors.red : morAna,
+                    renk: kaygi >= 7 ? Colors.red : anaRenk,
                   ),
                 ),
               ],

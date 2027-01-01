@@ -43,7 +43,7 @@ class _TanitimTuruEkraniState extends State<TanitimTuruEkrani> {
       baslik: 'Akıllı Planlama & Tekrar Sistemi (R0–R4)',
       altBaslik: 'Soru Merkezli Döngü & Aralıklı Tekrar',
       ikon: Icons.event_repeat,
-      renk: Colors.purple,
+      renk: Colors.deepOrange,
       maddeler: [
         '📅 Konunu Ekle: Dersler ekranından konunu seç ve takvimde istediğin güne yerleştir.',
         '🌙 R0 Akşam Tekrarı: Bir konuyu çalıştığında, günün sonunda 15-20 dakikalık R0 beyaz sayfa hatırlatması Bugün ekranına düşer.',
