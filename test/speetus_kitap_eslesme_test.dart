@@ -172,6 +172,7 @@ void main() {
       final yeni = PlanDeposu(kayit: kayit, kayitGecikmesi: Duration.zero);
       await yeni.yukle();
       expect(_bolum(yeni, bolumId).tamamlandi, isTrue);
+      await yeni.hemenKaydet();
       expect(kayit.icerik, contains('"tamamlandi":true'));
     });
 
