@@ -257,3 +257,10 @@ Kullanıcının Claude'da kullandığı "Odak" sayfası MY TUS'a modül olarak e
 | Önceden biten videolar | "Önceden bitirdiklerini işaretle": son bitirilen video seçilir, ders sırasıyla öncekilerin hepsi bitti sayılır (`Konu.oncedenBitti`). Puan gelmez, tekrar açılmaz, takvime yazılmaz. **(Değişti, 1 Ocak 2027:** kullanıcı aktarımı yaptıktan sonra ekranın kaldırılmasını istedi. Düğme ve ekran kaldırıldı; yapılmış işaretler (`Konu.oncedenBitti`) kayıtta kalır ve konular bitti sayılmaya devam eder.) |
 | Renk | Uygulamanın tamamı Odak'ın mavi-turuncu renklerinde (ana renk `#1F63D8`, vurgu `#FF8A1C`). Önceki "ana renk mor" kararının yerini alır. |
 | Puan | Değişmedi: odak süresi puana çevrilmez (Seçenek C). |
+
+## İlerleme Paylaşımı (1 Ocak 2027 - Kullanıcı Kararı)
+- Kullanıcı "Paylaşım kodu" yolunu seçti: video ilerlemesi Claude'un "Kontrol et" ile okuyabileceği gizli bir kayda yazılır.
+- Ayarlar > Hesap ve Bulut > "İlerlememi gizli adresle paylaş" (varsayılan kapalı, yalnız oturum açıkken görünür). Açınca 32 karakterlik rastgele kod üretilir, `ayarlar` bölümüyle tüm cihazlara eşitlenir; ekranda okuma adresi ve "Adresi kopyala" çıkar.
+- Kayıt: Firestore `ilerlemePaylasim/{kod}` (`uid`, `veri`, `guncellemeZamani`). `veri` yalnız ders/video adları, bitti bilgisi, ilk "Çalıştım" günü ve sıradaki video; notlar ve diğer veriler girmez. Depo değişince 3 sn gecikmeyle yazılır, değişmediyse yazılmaz.
+- Okuma giriş gerektirmez, yalnız kodu bilen tek belgeyi okur; listeleme yasak. Kapatınca kayıt silinir.
+- Kod: `lib/features/paylasim/`. Kural: `firestore.rules`. Kurallar GitHub Actions ile yayınlanmaz; Firebase konsolundan elle yayınlanmalı.

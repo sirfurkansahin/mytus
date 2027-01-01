@@ -25,6 +25,8 @@ class BolumAyirici {
       // Hesaba bağlı çalışma grubu: tüm cihazlarda aynı olmalı.
       'aktifGrupId',
       'sonDersPaylas',
+      // İlerleme paylaşım kodu: hesaba bağlı, tüm cihazlarda aynı olmalı.
+      'ilerlemePaylasimKodu',
       'tekrarPlaniAcik',
       'sinavTarihi',
       'temaSecimi',
