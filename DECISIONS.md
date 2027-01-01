@@ -264,3 +264,11 @@ Kullanıcının Claude'da kullandığı "Odak" sayfası MY TUS'a modül olarak e
 - Kayıt: Firestore `ilerlemePaylasim/{kod}` (`uid`, `veri`, `guncellemeZamani`). `veri` yalnız ders/video adları, bitti bilgisi, ilk "Çalıştım" günü ve sıradaki video; notlar ve diğer veriler girmez. Depo değişince 3 sn gecikmeyle yazılır, değişmediyse yazılmaz.
 - Okuma giriş gerektirmez, yalnız kodu bilen tek belgeyi okur; listeleme yasak. Kapatınca kayıt silinir.
 - Kod: `lib/features/paylasim/`. Kural: `firestore.rules`. Kurallar GitHub Actions ile yayınlanmaz; Firebase konsolundan elle yayınlanmalı.
+
+## SpeeTUS Kitap Eşleştirmesi (1 Ocak 2027 - Kullanıcı Kararı)
+- SpeeTUS video konuları, SpeeTUS 5. baskı ders kitaplarının bölümleriyle eşleşir; bir video "Çalıştım" olunca bağlı kitap bölümü işaretlenir. Eşleşme `lib/features/kutuphane/speetus_eslesme_verisi.dart` içinde (anahtar "Branş · Başlık"); 266 videonun 255'i bölümle aynı adı taşıyor, 8'i farklı adla açıkça eşleşiyor.
+- Birden çok videosu olan bölüm, ona bağlı tüm videolar bitince işaretlenir.
+- Kitapta ayrı bölümü olmayan 3 video en yakın bölüme bağlı: Anatomi Duyu Organları Kulak ve Göz → Sinir Sistemi Anatomisi; Sıvı Elektrolit Dengesi ve Asit Baz Bozuklukları → Dahiliye Nefroloji.
+- Kitap kütüphanede yoksa bir şey olmaz; SpeeTUS klasörü eklendiği an videoları bitmiş bölümler işaretlenir. Kitaplar kendiliğinden eklenmez.
+- Odak'tan "önceden bitti" diye aktarılan videolar da sayılır (puan ve tekrar yine yok). Açılışta da tarama yapılır: videoları bitmiş ama işaretsiz bölümler işaretlenir (eski kayıtlar için); işaretlenecek bölüm yoksa veri değişmez.
+- İşaret kendiliğinden kaldırılmaz: "Çalıştım" geri alınsa da bölüm işaretli kalır. Tüm videoları bitmiş bir bölümün işareti elle kaldırılırsa bir sonraki açılışta geri gelir.

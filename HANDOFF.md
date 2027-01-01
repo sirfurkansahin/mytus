@@ -1,6 +1,9 @@
 # HANDOFF.md: Devir notu
 
-Son guncelleme: 1 Ocak 2027 (`claude/ilerleme-paylasimi`, onay bekliyor).
+Son guncelleme: 1 Ocak 2027 (`claude/speetus-kitap-eslesme`, PR #31 ile main'de).
+
+## 1 Ocak 2027, SpeeTUS kitap eşleştirmesi (`claude/speetus-kitap-eslesme`, PR #31, kullanıcının "Birleştir" onayıyla)
+- Kararlar: DECISIONS.md > "SpeeTUS Kitap Eşleştirmesi". Kod: `lib/features/kutuphane/speetus_eslesme.dart` (konu adı → bölüm id), `speetus_eslesme_verisi.dart` (ÜRETİLDİ: 125 anahtar, 117 bölüm), `PlanDeposu._speetusBolumleriniIsaretle` (`calistim`, `hazirKlasorYukle`, `oncedenBitenleriAyarla` ve açılıştan çağrılır; yeni kayıt alanı yok, işaretlenecek bölüm yoksa veri değişmez, böylece senkron çakışması doğmaz). Test: `test/speetus_kitap_eslesme_test.dart`.
 
 ## 1 Ocak 2027, İlerleme paylaşımı (`claude/ilerleme-paylasimi`, main'e birleştirilmedi)
 - Kararlar: DECISIONS.md > "İlerleme Paylaşımı". Kod: `lib/features/paylasim/` (özet, gönderim servisi, Ayarlar kartı), `PlanDeposu.ilerlemePaylasimKodu`, `main.dart` bağlantısı, `firestore.rules` yeni `ilerlemePaylasim` bloğu. Test: `test/ilerleme_paylasimi_test.dart`.

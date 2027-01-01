@@ -11,6 +11,7 @@ import 'package:app/features/denemeler/modeller.dart';
 import 'package:app/features/dersler/modeller.dart';
 import 'package:app/features/kutuphane/hazir_klasorler.dart';
 import 'package:app/features/kutuphane/modeller.dart';
+import 'package:app/features/kutuphane/speetus_eslesme.dart';
 import 'package:app/features/ft_time/ft_oturum.dart';
 import 'package:app/features/odak/canli_cizimleri.dart';
 import 'package:app/features/odak/odak_kronometre.dart';
@@ -401,6 +402,10 @@ class PlanDeposu extends ChangeNotifier {
         ..clear()
         ..addAll(kitaplar);
       if (ornekKitapAtildi) _temizlikKaydiGerekli = true;
+      // Açılışta, videoları bitmiş ama işaretsiz SpeeTUS bölümleri işaretlenir
+      // (önceki sürümde bitenler ve Odak'tan aktarılan 59 video dahil).
+      // İşaretlenecek bölüm yoksa veri hiç değişmez.
+      if (_speetusBolumleriniIsaretle()) _temizlikKaydiGerekli = true;
       _kurtarmaModuAktif = veri['kurtarmaModuAktif'] as bool? ?? false;
       _hedefYatisSaati = veri['hedefYatisSaati'] as String? ?? '23:30';
       _hedefKalkisSaati = veri['hedefKalkisSaati'] as String? ?? '07:30';
@@ -888,6 +893,7 @@ class PlanDeposu extends ChangeNotifier {
       tamam: true,
       ertelemeler: const {},
     );
+    _speetusBolumleriniIsaretle(konuId: _calismalar[i].konuId);
     _degisti();
     return true;
   }
@@ -1425,7 +1431,10 @@ class PlanDeposu extends ChangeNotifier {
         degisti = true;
       }
     }
-    if (degisti) _degisti();
+    if (degisti) {
+      _speetusBolumleriniIsaretle();
+      _degisti();
+    }
     return sayi;
   }
 
@@ -1434,6 +1443,54 @@ class PlanDeposu extends ChangeNotifier {
         for (final o in _odaklar)
           if (!o.tarih.isBefore(bas) && o.tarih.isBefore(son)) o,
       ];
+
+  /// SpeeTUS videolarını kitap bölümlerine işler (1 Ocak 2027 kararları):
+  /// bir bölüm, ona bağlı tüm video konuları çalışılınca (önceden bitti
+  /// sayılanlar dahil) tamamlandı işaretlenir. Kitap kütüphanede yoksa bir şey
+  /// olmaz; kitap eklenince tarama yeniden yapılır. İşaret hiç kaldırılmaz.
+  /// [konuId] verilirse yalnız o konunun bölümüne, [yalnizKitaplar] verilirse
+  /// yalnız o kitaplara bakılır. Bir bölüm işaretlendiyse true döner.
+  bool _speetusBolumleriniIsaretle({int? konuId, Set<String>? yalnizKitaplar}) {
+    final gruplar = <String, List<int>>{};
+    for (final k in _konular) {
+      final b = speetusBolumId(k.ad);
+      if (b != null) (gruplar[b] ??= <int>[]).add(k.id);
+    }
+    if (gruplar.isEmpty) return false;
+    String? hedefBolum;
+    if (konuId != null) {
+      final k = konuBul(konuId);
+      hedefBolum = k == null ? null : speetusBolumId(k.ad);
+      if (hedefBolum == null) return false;
+    }
+    final simdi = DateTime.now();
+    var degisti = false;
+    for (var i = 0; i < _kitaplar.length; i++) {
+      final kitap = _kitaplar[i];
+      if (yalnizKitaplar != null && !yalnizKitaplar.contains(kitap.id)) continue;
+      if (hedefBolum != null && speetusKitapId(hedefBolum) != kitap.id) continue;
+      var kitapDegisti = false;
+      final yeniBolumler = <KitapBolumu>[];
+      for (final b in kitap.bolumler) {
+        final konular = gruplar[b.id];
+        final isaretle = !b.tamamlandi &&
+            konular != null &&
+            (hedefBolum == null || hedefBolum == b.id) &&
+            konular.every(konuCalisildi);
+        if (isaretle) {
+          yeniBolumler.add(b.kopya(tamamlandi: true, tamamlanmaTarihi: simdi));
+          kitapDegisti = true;
+        } else {
+          yeniBolumler.add(b);
+        }
+      }
+      if (kitapDegisti) {
+        _kitaplar[i] = kitap.kopya(bolumler: yeniBolumler);
+        degisti = true;
+      }
+    }
+    return degisti;
+  }
 
   // ---------------------------------------------------------------- kayıt
 
@@ -1893,13 +1950,17 @@ class PlanDeposu extends ChangeNotifier {
     final yeniKitaplar = hedef.kitaplarUret();
     final mevcutIdler = _kitaplar.map((k) => k.id).toSet();
     var eklenen = 0;
+    final eklenenIdler = <String>{};
     for (final kitap in yeniKitaplar) {
       if (!mevcutIdler.contains(kitap.id)) {
         _kitaplar.add(kitap);
+        eklenenIdler.add(kitap.id);
         eklenen++;
       }
     }
     if (eklenen > 0) {
+      // Kitap eklendiği an, videoları bitmiş bölümler işaretlenir.
+      _speetusBolumleriniIsaretle(yalnizKitaplar: eklenenIdler);
       _degisti();
       await hemenKaydet();
     }
