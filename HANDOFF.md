@@ -1,8 +1,8 @@
 # HANDOFF.md: Devir notu
 
-Son guncelleme: 1 Ocak 2027 (`claude/odak-modulu`, PR açık, `main`'e birleştirme kullanıcının onayını bekliyor).
+Son guncelleme: 1 Ocak 2027 (`claude/odak-modulu`, PR #27 ile `main`'de, kullanıcının 1 Ocak "Birleştir" onayıyla).
 
-## 1 Ocak 2027, Odak modülü (`claude/odak-modulu`)
+## 1 Ocak 2027, Odak modülü (`claude/odak-modulu`, PR #27)
 - Kararlar: DECISIONS.md > "Odak Modülü". Kod: `lib/features/odak/`.
 - 5. sekme "Odak": sıradaki video kartı + Başlat, başka konu seç, ders başına canlı (dokununca değişir), "Önceden bitirdiklerini işaretle". İstatistik bölümü: bugün/hafta süresi, haftalık akvaryum, Test görünümü, derslere ve konulara göre süre.
 - Tam ekran odak ekranı (`odak_sayac_ekrani.dart`): su altı sahnesi (saate göre gündüz/akşam/gece), büyüyen canlı, saat, Küçült / Bitti / Durdur, "Sıradaki derse geç".
