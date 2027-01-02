@@ -19,33 +19,59 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+/// Açılışta Firebase'in gelmesi en çok bu kadar beklenir (2 Ocak 2027 kullanıcı
+/// kararı). Gelmezse uygulama yerel veriyle açılır, bağlantı arkada sürer.
+const Duration firebaseBeklemeSuresi = Duration(seconds: 5);
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  KimlikServisi? kimlikServisi;
   BulutSenkronServisi? senkronServisi;
-  IlerlemeHedefi? ilerlemeHedefi;
+  Future<BulutServisleri?>? baglanti;
+  BulutServisleri? servisler;
   if (FirebaseAyarlari.yapilandirildiMi) {
-    try {
-      await Firebase.initializeApp(options: FirebaseAyarlari.webSecenekleri);
-      kimlikServisi = FirebaseKimlikServisi();
-      senkronServisi = BulutSenkronServisi(
-        yerelKayit: const DosyaKaydi(),
-        bulutKaynagi: FirestoreBulutKaynagi(),
-      );
-      ilerlemeHedefi = FirestoreIlerlemeHedefi();
-    } catch (_) {
-      kimlikServisi = null;
-      senkronServisi = null;
-      ilerlemeHedefi = null;
-    }
+    // Firebase gelmese de kurulur: o arada yapılan değişiklikleri işaretler.
+    senkronServisi = BulutSenkronServisi(
+      yerelKayit: const DosyaKaydi(),
+      bulutKaynagi: FirestoreBulutKaynagi(),
+    );
+    baglanti = _firebaseyeBaglan();
+    servisler = await baglanti.timeout(
+      firebaseBeklemeSuresi,
+      onTimeout: () => null,
+    );
   }
   runApp(
     MyTusApp(
-      kimlikServisi: kimlikServisi,
+      kimlikServisi: servisler?.kimlik,
       senkronServisi: senkronServisi,
-      ilerlemeHedefi: ilerlemeHedefi,
+      ilerlemeHedefi: servisler?.ilerlemeHedefi,
+      gecBaglanti: servisler == null ? baglanti : null,
     ),
   );
+}
+
+/// Firebase'i başlatır ve açık oturumu okur; başlatılamazsa null döner.
+/// Firebase'in gstatic.com'daki dosyalarından biri gelmezse `initializeApp` ne
+/// biter ne hata verir; bu yüzden hiçbir ekran bu işi süresiz beklememelidir.
+Future<BulutServisleri?> _firebaseyeBaglan() async {
+  try {
+    await Firebase.initializeApp(options: FirebaseAyarlari.webSecenekleri);
+    final kimlik = FirebaseKimlikServisi();
+    final ilerlemeHedefi = FirestoreIlerlemeHedefi();
+    await kimlik.hazirOlunca;
+    return BulutServisleri(kimlik: kimlik, ilerlemeHedefi: ilerlemeHedefi);
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Yalnız Firebase bağlanınca kurulabilen servisler.
+class BulutServisleri {
+  const BulutServisleri({required this.kimlik, required this.ilerlemeHedefi});
+
+  /// Açık oturumu okumuş ([KimlikServisi.hazirMi]) olmalı.
+  final KimlikServisi kimlik;
+  final IlerlemeHedefi ilerlemeHedefi;
 }
 
 // Ana renk mavi, vurgu turuncu (1 Ocak 2027 kullanıcı kararı). Temalar bir kez
@@ -115,8 +141,8 @@ final ThemeData _koyuTema = ThemeData(
 );
 
 class MyTusApp extends StatefulWidget {
-  /// [deposu], [ftNative], [kimlikServisi], [senkronServisi] ve
-  /// [ilerlemeHedefi] testlerde dışarıdan verilebilir.
+  /// [deposu], [ftNative], [kimlikServisi], [senkronServisi],
+  /// [ilerlemeHedefi] ve [gecBaglanti] testlerde dışarıdan verilebilir.
   const MyTusApp({
     super.key,
     this.deposu,
@@ -124,6 +150,7 @@ class MyTusApp extends StatefulWidget {
     this.kimlikServisi,
     this.senkronServisi,
     this.ilerlemeHedefi,
+    this.gecBaglanti,
   });
 
   final PlanDeposu? deposu;
@@ -134,12 +161,17 @@ class MyTusApp extends StatefulWidget {
   /// İlerleme paylaşım kaydının yazılacağı yer (Ayarlar'da açılırsa).
   final IlerlemeHedefi? ilerlemeHedefi;
 
+  /// Firebase zamanında gelmediyse süren bağlantı. Gelince, açık ekran
+  /// değişmeden hesaba bağlanılır.
+  final Future<BulutServisleri?>? gecBaglanti;
+
   @override
   State<MyTusApp> createState() => _MyTusAppState();
 }
 
 class _MyTusAppState extends State<MyTusApp> {
   late final PlanDeposu _deposu;
+  KimlikServisi? _kimlik;
   IlerlemePaylasimi? _ilerlemePaylasimi;
   String? _sonOturumUid;
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
@@ -154,8 +186,14 @@ class _MyTusAppState extends State<MyTusApp> {
     if (_deposu.durum == YuklemeDurumu.yukleniyor) {
       _deposu.yukle();
     }
-    final hedef = widget.ilerlemeHedefi;
-    final kimlik = widget.kimlikServisi;
+    senkron?.addListener(_senkronDegisti);
+    _hesabaBagla(widget.kimlikServisi, widget.ilerlemeHedefi);
+    final gecBaglanti = widget.gecBaglanti;
+    if (gecBaglanti != null) _gelinceBagla(gecBaglanti);
+  }
+
+  void _hesabaBagla(KimlikServisi? kimlik, IlerlemeHedefi? hedef) {
+    _kimlik = kimlik;
     if (hedef != null && kimlik != null) {
       _ilerlemePaylasimi = IlerlemePaylasimi(
         depo: _deposu,
@@ -163,9 +201,17 @@ class _MyTusAppState extends State<MyTusApp> {
         aktifUid: () => kimlik.aktifKullanici?.uid,
       )..baslat();
     }
-    widget.kimlikServisi?.addListener(_oturumDegisti);
-    widget.senkronServisi?.addListener(_senkronDegisti);
+    kimlik?.addListener(_oturumDegisti);
     _oturumDegisti();
+  }
+
+  Future<void> _gelinceBagla(Future<BulutServisleri?> baglanti) async {
+    final servisler = await baglanti;
+    if (servisler == null || !mounted) return;
+    // Henüz yazılmamış son değişiklik de "bekleyen" sayılsın.
+    await _deposu.hemenKaydet();
+    if (!mounted) return;
+    setState(() => _hesabaBagla(servisler.kimlik, servisler.ilerlemeHedefi));
   }
 
   bool _cakismaSoruluyor = false;
@@ -190,7 +236,7 @@ class _MyTusAppState extends State<MyTusApp> {
   }
 
   void _oturumDegisti() {
-    final kimlik = widget.kimlikServisi;
+    final kimlik = _kimlik;
     final senkron = widget.senkronServisi;
     if (kimlik == null || senkron == null || !kimlik.hazirMi) return;
     final aktif = kimlik.aktifKullanici;
@@ -206,7 +252,7 @@ class _MyTusAppState extends State<MyTusApp> {
 
   @override
   void dispose() {
-    widget.kimlikServisi?.removeListener(_oturumDegisti);
+    _kimlik?.removeListener(_oturumDegisti);
     widget.senkronServisi?.removeListener(_senkronDegisti);
     _ilerlemePaylasimi?.durdur();
     if (widget.deposu == null) {
@@ -258,10 +304,9 @@ class _MyTusAppState extends State<MyTusApp> {
             if (senkron != null) {
               icerik = SenkronKapsami(servis: senkron, child: icerik);
             }
-            final kimlik = widget.kimlikServisi;
-            if (kimlik != null) {
-              icerik = KimlikKapsami(servis: kimlik, child: icerik);
-            }
+            // Firebase sonradan bağlanabilir: kapsam baştan kurulur ki o an
+            // açık ekranlar baştan kurulmasın.
+            icerik = KimlikKapsami(servis: _kimlik, child: icerik);
             // Cihaza kaydedilemediyse (ör. tarayıcı deposu dolu) tüm ekranların
             // üstünde uyarı şeridi gösterilir; hata sessiz kalmaz.
             if (_deposu.kayitHatasi) {
@@ -293,10 +338,32 @@ class _MyTusAppState extends State<MyTusApp> {
 
 /// Verinin ve oturumun durumuna göre doğru ekranı açar:
 /// yükleniyor, giriş ekranı (oturum yoksa), hata, karşılama veya ana ekran.
-class _AcilisKapisi extends StatelessWidget {
+class _AcilisKapisi extends StatefulWidget {
   const _AcilisKapisi({required this.ftNative});
 
   final FtNative ftNative;
+
+  @override
+  State<_AcilisKapisi> createState() => _AcilisKapisiState();
+}
+
+class _AcilisKapisiState extends State<_AcilisKapisi> {
+  /// Uygulama Firebase beklenmeden açıldı ve bu açılışta hiç oturum görülmedi.
+  /// Çalışma verisi olan kullanıcı, Firebase sonradan gelince işinin ortasında
+  /// giriş ekranına atılmaz; giriş bir sonraki açılışta sorulur. Veri yoksa (ör.
+  /// yeni telefon) giriş ekranı hemen gelir: hesabı olan, verisini oradan alır.
+  bool _baglanmadanAcildi = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final kimlik = KimlikKapsami.belki(context);
+    if (kimlik == null) {
+      _baglanmadanAcildi = true;
+    } else if (kimlik.aktifKullanici != null) {
+      _baglanmadanAcildi = false;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -339,7 +406,7 @@ class _AcilisKapisi extends StatelessWidget {
     }
 
     final kimlik = KimlikKapsami.belki(context);
-    if (kimlik != null) {
+    if (kimlik != null && !(_baglanmadanAcildi && depo.karsilamaTamam)) {
       if (!kimlik.hazirMi) {
         return const Scaffold(body: Center(child: CircularProgressIndicator()));
       }
@@ -349,7 +416,7 @@ class _AcilisKapisi extends StatelessWidget {
     }
 
     return depo.karsilamaTamam
-        ? AnaIskelet(ftNative: ftNative)
+        ? AnaIskelet(ftNative: widget.ftNative)
         : const KarsilamaEkrani();
   }
 }

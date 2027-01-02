@@ -242,12 +242,14 @@ class _GrupEkraniState extends State<GrupEkrani> {
     final uid = kimlik?.aktifKullanici?.uid ?? 'yerel_kullanici';
     final takmaAd = kimlik?.aktifKullanici?.takmaAd ?? 'Meslektaşımız';
     final grupId = depo.aktifGrupId;
+    // Grup bilgisi yalnız bulutta: Firebase bağlanınca ekran kendiliğinden gelir.
+    final baglantiYok = kimlik == null && widget.servis == null;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Çalışma Grubu & Puan'),
         actions: [
-          if (grupId != null)
+          if (grupId != null && !baglantiYok)
             IconButton(
               icon: const Icon(Icons.refresh_rounded),
               tooltip: 'Puanları Tazele',
@@ -255,7 +257,17 @@ class _GrupEkraniState extends State<GrupEkrani> {
             ),
         ],
       ),
-      body: _yukleniyor
+      body: baglantiYok
+          ? const Center(
+              child: Padding(
+                padding: EdgeInsets.all(32),
+                child: Text(
+                  'Buluta henüz bağlanılamadı. Bağlanınca çalışma grubu burada açılır.',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            )
+          : _yukleniyor
           ? const Center(child: CircularProgressIndicator())
           : grupId == null
               ? _GrupYokEkrani(

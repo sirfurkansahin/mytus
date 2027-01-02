@@ -81,10 +81,13 @@ Future<void> hesabiGuvenliSil({
 class FirebaseKimlikServisi extends KimlikServisi {
   FirebaseKimlikServisi({FirebaseAuth? auth})
       : _auth = auth ?? FirebaseAuth.instance {
-    _baslat();
+    hazirOlunca = _baslat();
   }
 
   final FirebaseAuth _auth;
+
+  /// Başlangıçtaki oturum okununca ([hazirMi] true olunca) tamamlanır.
+  late final Future<void> hazirOlunca;
   StreamSubscription<User?>? _abonelik;
   KullaniciBilgisi? _aktifKullanici;
   bool _hazir = false;
@@ -400,10 +403,11 @@ class SahteKimlikServisi extends KimlikServisi {
 }
 
 /// Ekranların [KimlikServisi]'ne ulaşmasını sağlar; oturum değişince ekranlar yenilenir.
+/// Firebase bağlanana kadar servis null'dır; bağlanınca ekranlar kendiliğinden yenilenir.
 class KimlikKapsami extends InheritedNotifier<KimlikServisi> {
   const KimlikKapsami({
     super.key,
-    required KimlikServisi servis,
+    required KimlikServisi? servis,
     required super.child,
   }) : super(notifier: servis);
 

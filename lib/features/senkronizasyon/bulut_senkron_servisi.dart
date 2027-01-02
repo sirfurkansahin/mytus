@@ -40,7 +40,8 @@ class SenkronCakismasi {
 ///   aynı hesapla girişte geri yerleştirilir ve o anahtar silinir.
 /// - Yalnızca değişen veri bölümleri kısa bir gecikmeyle (veya hemen) Firestore'a yazılır.
 /// - Gönderilemeyen bölümlerin adı cihazda saklanır: uygulama kapanıp açılsa da
-///   kaybolmaz, bağlantı gelince gönderilir.
+///   kaybolmaz, bağlantı gelince gönderilir. Hesaba hiç bağlanılamadan (Firebase
+///   gelmeden) değişen bölümler de böyle saklanır.
 /// - Girişte bulut OKUNAMAZSA bulut "boş" sayılmaz; hiçbir şey gönderilmeden
 ///   okunabilene kadar beklenir.
 /// - Girişte hem cihazda hem bulutta farklı veri varsa kullanıcıya sorulur;
@@ -146,6 +147,10 @@ class BulutSenkronServisi extends ChangeNotifier implements VeriKaydi {
 
   @override
   Future<void> yaz(String icerik) async {
+    if (_aktifKullanici == null && !_uzaktanYukleniyor) {
+      await _baglanmadanDegiseniIsaretle(icerik);
+    }
+
     // 1. Her zaman önce yerel hafızaya yaz (Offline-First). Yazılamazsa
     //    (ör. tarayıcı deposu dolu) buluta göndermeyi yine de sürdürürüz;
     //    hata en sonda yeniden fırlatılır ki kullanıcı uyarılsın.
@@ -165,6 +170,32 @@ class BulutSenkronServisi extends ChangeNotifier implements VeriKaydi {
 
     if (yerelHata != null) {
       Error.throwWithStackTrace(yerelHata, yerelYigin ?? StackTrace.current);
+    }
+  }
+
+  /// Hesaba henüz bağlanılamadı: Firebase geç geldi, hiç gelmedi ya da oturum
+  /// daha okunmadı. Cihazdaki veri bir hesabınsa değişen bölümler "bekleyen"
+  /// diye işaretlenir; yoksa bağlanınca (ya da sonraki açılışta) buluttaki eski
+  /// hâl bu değişikliklerin üzerine yazılırdı.
+  Future<void> _baglanmadanDegiseniIsaretle(String icerik) async {
+    final cihaz = await _cihazDurumunuOku();
+    if (cihaz.sahipUid == null) return;
+    Map<String, String> eski;
+    try {
+      eski = _bolumlereAyir(await _yerel.oku()) ?? {};
+    } catch (_) {
+      eski = {}; // Okunamadıysa neyin değiştiği bilinmez: hepsi işaretlenir.
+    }
+    final yeni = _bolumlereAyir(icerik) ?? {};
+    _kayitliSahip = cihaz.sahipUid;
+    _oncekiBekleyen = {
+      ..._oncekiBekleyen,
+      ...cihaz.bekleyen,
+      for (final e in yeni.entries)
+        if (eski[e.key] != e.value) e.key,
+    };
+    if (!cihaz.bekleyen.containsAll(_oncekiBekleyen)) {
+      await _cihazDurumunuYaz();
     }
   }
 
@@ -222,7 +253,8 @@ class BulutSenkronServisi extends ChangeNotifier implements VeriKaydi {
     _sonYerelBolumler = _bolumlereAyir(await _yerel.oku()) ?? {};
     final cihazDurumu = await _cihazDurumunuOku();
     _kayitliSahip = cihazDurumu.sahipUid;
-    _oncekiBekleyen = cihazDurumu.bekleyen;
+    // Tam bu sırada işaretlenen bölüm ([_baglanmadanDegiseniIsaretle]) unutulmasın.
+    _oncekiBekleyen = {..._oncekiBekleyen, ...cihazDurumu.bekleyen};
     _aktifKullanici = kullanici;
     _yedekVar = await _yedekMetni(kullanici.uid) != null;
 

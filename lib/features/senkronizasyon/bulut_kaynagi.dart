@@ -37,10 +37,12 @@ abstract class BulutKaynagi {
 
 /// Cloud Firestore tabanlı gerçek bulut kaynağı.
 class FirestoreBulutKaynagi implements BulutKaynagi {
-  FirestoreBulutKaynagi({FirebaseFirestore? firestore})
-      : _db = firestore ?? FirebaseFirestore.instance;
+  FirestoreBulutKaynagi({FirebaseFirestore? firestore}) : _verilen = firestore;
 
-  final FirebaseFirestore _db;
+  final FirebaseFirestore? _verilen;
+
+  /// İlk kullanımda alınır: Firebase bağlanmadan da nesne kurulabilsin.
+  late final FirebaseFirestore _db = _verilen ?? FirebaseFirestore.instance;
 
   DocumentReference<Map<String, dynamic>> _kullaniciRef(String uid) =>
       _db.collection('kullanicilar').doc(uid);

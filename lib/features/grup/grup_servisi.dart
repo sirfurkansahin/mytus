@@ -223,10 +223,12 @@ class SahteGrupServisi implements GrupServisi {
 
 /// Cloud Firestore tabanlı gerçek grup servisi.
 class FirestoreGrupServisi implements GrupServisi {
-  FirestoreGrupServisi({FirebaseFirestore? firestore})
-      : _db = firestore ?? FirebaseFirestore.instance;
+  FirestoreGrupServisi({FirebaseFirestore? firestore}) : _verilen = firestore;
 
-  final FirebaseFirestore _db;
+  final FirebaseFirestore? _verilen;
+
+  /// İlk kullanımda alınır: Firebase bağlanmadan da nesne kurulabilsin.
+  late final FirebaseFirestore _db = _verilen ?? FirebaseFirestore.instance;
 
   CollectionReference<Map<String, dynamic>> get _gruplarRef =>
       _db.collection('gruplar');

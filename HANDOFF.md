@@ -1,6 +1,12 @@
 # HANDOFF.md: Devir notu
 
-Son guncelleme: 2 Ocak 2027 (`claude/ocak-plani-kaldir`).
+Son guncelleme: 2 Ocak 2027 (`claude/ios-dokunma-donma`).
+
+## 2 Ocak 2027, iPhone'da basılmayan düğmeler ve donma (`claude/ios-dokunma-donma`, main'e birleştirilmedi)
+- Kararlar ve nedenler: DECISIONS.md > "iPhone Uyumu". Kod: `web/index.html` (görünüm ayarı, kaymış sayfa, kopan çizim bağlantısı, yükleme yazısı), `.github/workflows/deploy-web.yml` (Flutter 3.50.4), `lib/app/ana_iskelet.dart` (gizli sekmede canlandırma durur), `lib/features/odak/canli_gorunumu.dart` (30 kare, tam piksel), `lib/main.dart` (temalar bir kez kurulur, iPhone'da sayfa zemini), `lib/core/sayfa_zemini_*.dart`. Test: `test/iphone_uyumu_test.dart`.
+- Firebase en çok 5 sn beklenir, sonra yerel veriyle açılır: `lib/main.dart` (`_firebaseyeBaglan`, `_gelinceBagla`, `_AcilisKapisi`), `bulut_senkron_servisi.dart` (`_baglanmadanDegiseniIsaretle`). Firestore servisleri `FirebaseFirestore.instance`'a ilk kullanımda ulaşır; Firebase bağlanmadan da kurulabilirler. Test: `test/gec_baglanti_test.dart`.
+- Simülatör denemesi: `claude/ios-deneme-duzenegi` dalı. Canlı sürüm ile yeni sürümü yan yana dener (Safari sekmesi, ana ekran simgesi, eski simge, klavye, çizim süreci kapatma, Firebase'in gelmemesi). Sonuç Actions günlüğünde; ekran görüntüleri de günlükte base64 olarak.
+- Birleştirmeden sonra: gerçek bir iPhone'da ana ekran simgesinden açıp Ayarlar'a ve alt menüye basarak denenmeli.
 
 ## 2 Ocak 2027, tek seferlik SpeeTUS Ocak planı (`claude/ocak-plani-yukle`)
 - Kararlar: DECISIONS.md > "Tek Seferlik Ocak Planı". Kod: `lib/features/takvim/ocak_plani.dart` (önizleme + yükleme), `ocak_plani_verisi.dart` (ÜRETİLDİ: 207 video, gün + ders + konu adı), `ocak_plani_dialogu.dart`; `AnaIskelet` `?plan=ocak2027` adresinde bulut ilk eşitlemesi bitince bir kez sorar (`BulutSenkronServisi.ilkEsitlemeTamam` eklendi, eşitleme bitince bildirir). Düğme yok.
