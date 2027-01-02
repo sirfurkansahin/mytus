@@ -20,13 +20,13 @@ final class Deneme: XCTestCase {
         let bekle = DispatchSemaphore(value: 0)
         let kutu = Kutu()
         var r = URLRequest(url: URL(string: adres + yol)!)
-        r.timeoutInterval = 15
+        r.timeoutInterval = 60
         if let g = govde { r.httpMethod = "POST"; r.httpBody = g }
         URLSession.shared.dataTask(with: r) { d, _, h in
             kutu.metin = d.flatMap { String(data: $0, encoding: .utf8) } ?? "HATA \(String(describing: h))"
             bekle.signal()
         }.resume()
-        _ = bekle.wait(timeout: .now() + 20)
+        _ = bekle.wait(timeout: .now() + 65)
         return kutu.metin
     }
 
@@ -169,8 +169,8 @@ final class Deneme: XCTestCase {
     // MARK: Safari'den ana ekrana ekleme
 
     func safariAc() {
-        XCUIDevice.shared.system.open(URL(string: adres + "/mytus/")!)
-        _ = safari.wait(for: .runningForeground, timeout: 20)
+        iste("/_ac")
+        _ = safari.wait(for: .runningForeground, timeout: 40)
     }
 
     func anaEkranaEkle(_ ad: String) -> Bool {
@@ -301,14 +301,14 @@ final class Deneme: XCTestCase {
             guard simgeyiAc(v) else { continue }
             evUygulamasiniDene("ev-\(v)")
             webUygulamasiniKapat()
-            tekrarTekrarAc("ev-\(v)", simge: v, kez: 5)
+            tekrarTekrarAc("ev-\(v)", simge: v, kez: v == "V0" ? 5 : 12)
             webUygulamasiniKapat()
             guard v == "V0" else { continue }
             // Eskiden eklenmiş simge yeni sürümü açınca ne oluyor?
             ayarla("V4")
             if simgeyiAc("V0") {
                 evUygulamasiniDene("eskisimge-V4")
-                tekrarTekrarAc("eskisimge-V4", simge: "V0", kez: 5)
+                tekrarTekrarAc("eskisimge-V4", simge: "V0", kez: 10)
                 webUygulamasiniKapat()
             }
         }

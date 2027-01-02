@@ -127,6 +127,12 @@ class Isleyici(http.server.SimpleHTTPRequestHandler):
                 # Yeni açılan sayfa (son = -1) eski komutları çalıştırmaz.
                 k = [x for x in durum['komutlar'] if x[0] > son] if son >= 0 else [[durum['no'], '0']]
             self.yanit(json.dumps(k))
+        elif u.path == '/_ac':
+            # XCUITest'in kendi "adresi aç" komutu yavaş makinede denemeyi yarıda kesiyor.
+            r = subprocess.run(['xcrun', 'simctl', 'openurl', 'booted', f'http://localhost:{PORT}/mytus/'],
+                               capture_output=True, text=True)
+            yaz('SAFARİ AÇ ' + (r.stderr.strip()[:200] or 'tamam'))
+            self.yanit('{}')
         elif u.path == '/_cizimioldur':
             # Gerçek iPhone'da bellek azalınca olan şey: çizim süreci (GPU) kapanır.
             r = subprocess.run("pgrep -fl 'WebKit.GPU|GPUExtension'; pkill -9 -f 'WebKit.GPU|GPUExtension'",

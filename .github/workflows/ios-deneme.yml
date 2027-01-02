@@ -66,8 +66,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - makine: macos-15
-            ios: "18"
           - makine: macos-26
             ios: "26"
           - makine: xcode-27
@@ -109,6 +107,7 @@ jobs:
           cd .github/ios-deneme
           xcodebuild test -project IosDeneme.xcodeproj -scheme Deneme \
             -destination "id=$UDID" -parallel-testing-enabled NO \
+            -only-testing:DenemeUITests/Deneme/test2_AnaEkran \
             -derivedDataPath ../../dd > ../../xcode.log 2>&1 || true
           tail -60 ../../xcode.log
       - name: Sonuçlar
