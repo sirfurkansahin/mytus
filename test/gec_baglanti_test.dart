@@ -167,30 +167,33 @@ void main() {
 
   testWidgets('geç gelen Firebase oturum bulamazsa giriş ekranına atmaz',
       (tester) async {
-    final depo = await doluDepo(tester);
-    final kimlik = SahteKimlikServisi();
+    final bulut = SahteBulutKaynagi();
+    final telefon = (await tester.runAsync(() => _esitlenmisTelefon(bulut)))!;
+    final acilis = _Acilis(bulut, telefon);
+    final kimlik = SahteKimlikServisi(baslangicKullanicisi: _kullanici);
+    await kimlik.cikisYap(); // oturumu düşmüş hesap
     final baglanti = Completer<BulutServisleri?>();
     await tester.pumpWidget(
       MyTusApp(
-        deposu: depo,
+        deposu: acilis.depo,
         ftNative: SahteNative(),
-        senkronServisi: BulutSenkronServisi(
-          yerelKayit: BellekKaydi(),
-          bulutKaynagi: SahteBulutKaynagi(),
-        ),
+        senkronServisi: acilis.senkron,
         gecBaglanti: baglanti.future,
       ),
     );
     await tester.pumpAndSettle();
+    KimlikServisi? bagliKimlik() =>
+        KimlikKapsami.belki(tester.element(find.byType(NavigationBar)));
+    expect(bagliKimlik(), isNull);
     baglanti.complete(
       BulutServisleri(kimlik: kimlik, ilerlemeHedefi: SahteIlerlemeHedefi()),
     );
     await tester.pumpAndSettle();
+    expect(bagliKimlik(), kimlik);
     expect(find.byType(GirisEkrani), findsNothing);
-    expect(find.byType(NavigationBar), findsOneWidget);
 
     // Bu açılışta giriş yapıp çıkarsa giriş ekranı her zamanki gibi gelir.
-    await kimlik.kayitOl(eposta: 'yeni@mytus.com', sifre: '123456');
+    await kimlik.girisYap(eposta: _kullanici.eposta, sifre: '123456');
     await tester.pumpAndSettle();
     await kimlik.cikisYap();
     await tester.pumpAndSettle();

@@ -64,7 +64,8 @@ for (const [ad, v, kalip, is] of [
   await b.route(kalip, (r) => { ilkIstek ||= Date.now(); return is === 'kes' ? r.abort() : void tutulan.push(r); });
   const s = await b.newPage();
   const hatalar = [];
-  s.on('pageerror', (e) => hatalar.push(String(e)));
+  // Engellenen dosyanın kendi "indirilemedi" iletisi beklenen şey; başka hata olmamalı.
+  s.on('pageerror', (e) => { if (!/dynamically imported module: https:\/\/www\.gstatic\.com\/firebasejs/.test(String(e))) hatalar.push(String(e)); });
   const { width: en, height: boy } = s.viewportSize();
   const dosya = 'firebase-' + ad.replace(/[^\wçğıöşü]+/g, '-');
   const resim = (x) => s.screenshot({ path: `cikti/${dosya}-${x}.jpg`, type: 'jpeg', quality: 45, scale: 'css' });
@@ -97,8 +98,7 @@ for (const [ad, v, kalip, is] of [
   dogru(k.durum.sahipUid === 'deneme_uid' && k.durum.bekleyen?.includes('plan'), `"plan" bekleyen işaretlendi: ${JSON.stringify(k.durum)}`);
 
   // Dosyalar sonradan gelirse açık ekran bozulmamalı.
-  await b.unroute(kalip);
-  for (const r of tutulan) await r.continue().catch((e) => console.log('  bırakılamadı', String(e).slice(0, 120)));
+  await b.unroute(kalip); // tutulan istekleri de bırakır
   await s.waitForTimeout(8000);
   await resim('3-sonradan-gelince');
   console.log('  Firebase dosyaları geldi mi:', await s.evaluate(() => [!!window.firebase_core, !!window.firebase_auth, !!window.firebase_firestore].join()));
