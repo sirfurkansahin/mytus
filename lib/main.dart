@@ -2,6 +2,8 @@ import 'package:app/app/ana_iskelet.dart';
 import 'package:app/app/kayit_hatasi_seridi.dart';
 import 'package:app/core/firebase_ayarlari.dart';
 import 'package:app/core/renkler.dart';
+import 'package:app/core/sayfa_zemini_stub.dart'
+    if (dart.library.html) 'package:app/core/sayfa_zemini_web.dart';
 import 'package:app/core/veri_kaydi.dart';
 import 'package:app/features/auth/giris_ekrani.dart';
 import 'package:app/features/auth/kimlik_servisi.dart';
@@ -13,6 +15,7 @@ import 'package:app/features/senkronizasyon/bulut_kaynagi.dart';
 import 'package:app/features/senkronizasyon/bulut_senkron_servisi.dart';
 import 'package:app/features/senkronizasyon/cakisma_dialogu.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -240,6 +243,13 @@ class _MyTusAppState extends State<MyTusApp> {
           supportedLocales: const [Locale('tr', 'TR')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           builder: (context, child) {
+            // iPhone'da saatin ve alt çizginin arkasında sayfanın zemini görünür;
+            // uygulamayla aynı renkte olmazsa orada koyu bir şerit kalıyor.
+            if (defaultTargetPlatform == TargetPlatform.iOS) {
+              sayfaZemininiBoya(
+                Theme.of(context).scaffoldBackgroundColor.toARGB32(),
+              );
+            }
             Widget icerik = DepoKapsami(
               deposu: _deposu,
               child: child ?? const SizedBox.shrink(),

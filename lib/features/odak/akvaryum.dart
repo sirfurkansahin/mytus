@@ -13,8 +13,6 @@ import 'package:app/features/odak/odak_kronometre.dart';
 import 'package:app/features/odak/sahne.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:vector_graphics/vector_graphics_compat.dart'
-    show RenderingStrategy;
 
 /// Akvaryumda çizilecek tek canlı.
 class AkvaryumCanlisi {
@@ -90,13 +88,9 @@ class Akvaryum extends StatelessWidget {
             return Stack(
               children: [
                 Positioned.fill(
-                  // Üstünde canlılar yüzdüğü için arka plan da hazır resim olarak
-                  // durur, her karede baştan çizilmez.
                   child: SvgPicture.string(
                     akvaryumSvg(_genislik, yukseklik, mod, n),
-                    width: kutu.maxWidth,
                     fit: BoxFit.fill,
-                    renderingStrategy: RenderingStrategy.raster,
                   ),
                 ),
                 if (n == 0)

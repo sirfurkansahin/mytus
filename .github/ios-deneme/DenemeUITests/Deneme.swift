@@ -141,9 +141,20 @@ final class Deneme: XCTestCase {
         } else { yaz("DOKUNUŞ \(ad): ekranda (\(Int(x)), \(Int(y))) → SAYFAYA ULAŞMADI") }
     }
 
+    /// Uygulamanın üst kenarı (saatin altı) ve alt menüsünün ortası: ekranda nerede?
+    func yerler() -> (ust: CGFloat, menu: CGFloat) {
+        js("_olcu('yerler')")
+        let sayfa = (isaret()?.minY ?? 300) - 300
+        guard let o = son("olcu"), let b = o["belge"] as? [Double], let p = o["pay"] as? [String] else { return (sayfa, boy - 56) }
+        func sayi(_ m: String) -> CGFloat { CGFloat(Double(m.replacingOccurrences(of: "px", with: "")) ?? 0) }
+        // Kenar paylarını yalnız yeni Flutter uygular.
+        let yeni = ["V3", "V4", "V5"].contains(o["v"] as? String ?? "")
+        return (sayfa + (yeni ? sayi(p[0]) : 0), sayfa + CGFloat(b[1]) - (yeni ? sayi(p[2]) : 0) - 32)
+    }
+
     /// Alt menüde [sira]. sekmenin GÖRÜNDÜĞÜ yere dokunur.
-    func sekme(_ sira: Int, altBosluk: CGFloat) {
-        dokun(en * (CGFloat(sira) + 0.5) / 5, boy - altBosluk - 36)
+    func sekme(_ sira: Int, _ menu: CGFloat) {
+        dokun(en * (CGFloat(sira) + 0.5) / 5, menu)
         uyu(1.5)
     }
 
@@ -169,6 +180,8 @@ final class Deneme: XCTestCase {
             guard let p = bul(safari, ["Share", "Share…", "ShareButton"], 4) else { dokum(safari, "menü"); resim(ad + "-menu"); return false }
             p.tap()
         } else { dokum(safari, "paylaş yok"); resim(ad + "-paylasyok"); return false }
+        // Yavaş makinede paylaş penceresi geç doluyor.
+        _ = bul(safari, ["Add to Home Screen", "View More"], 40)
         uyu(2)
         var hedef = bul(safari, ["Add to Home Screen"], 2)
         if hedef == nil || !hedef!.isHittable {
@@ -220,29 +233,36 @@ final class Deneme: XCTestCase {
 
     /// Ana ekran uygulamasında: kayma, alt menü, sağ üstteki Ayarlar ve geri oku.
     func evUygulamasiniDene(_ ad: String) {
-        guard bekle("ilkKare", 90) else { resim(ad + "-acilmadi"); return }
+        guard bekle("ilkKare", 90) else { resim(ad + "-acilmadi"); js("_tuval('\(ad)')"); return }
         uyu(3)
         resim(ad + "-1-acilis")
         dokunmaSapmasi(ad)
-        sekme(1, altBosluk: 20)
+        let y = yerler()
+        sekme(1, y.menu)
         resim(ad + "-2-dersler-sekmesine-dokundu")
-        sekme(0, altBosluk: 20)
+        sekme(0, y.menu)
         uyu(1)
-        // Ayarlar simgesi: "Bugün" başlığının sağında; göründüğü yere dokunulur.
-        let ust = ustBosluk()
-        dokunVeYaz(ad + " Ayarlar simgesi", en - 20 - 20, ust + 28 + 20)
+        // Ayarlar simgesi "Bugün" başlığının sağında; göründüğü yere dokunulur.
+        dokunVeYaz(ad + " Ayarlar simgesi", en - 40, y.ust + 48)
         resim(ad + "-3-ayarlara-dokundu")
-        dokunVeYaz(ad + " geri oku", 28, ust + 28)
+        dokunVeYaz(ad + " geri oku", 28, y.ust + 28)
         resim(ad + "-4-geri-okuna-dokundu")
     }
 
-    /// Flutter içeriğinin başladığı yer: işaretin ekrandaki yeri + uygulamanın kendi üst payı.
-    func ustBosluk() -> CGFloat {
-        let kayma = (isaret()?.minY ?? 300) - 300
-        guard let o = son("olcu"), let pay = (o["pay"] as? [String])?.first, let p = Double(pay.replacingOccurrences(of: "px", with: "")) else { return kayma }
-        let meta = (o["meta"] as? String) ?? ""
-        // Yalnız yeni Flutter kenar payını uygular.
-        return kayma + ((o["v"] as? String ?? "") >= "V3" && meta.contains("cover") ? CGFloat(p) : 0)
+    /// Aynı simgeyi art arda açar: uygulama her seferinde geliyor mu, kaç saniyede?
+    func tekrarTekrarAc(_ ad: String, simge: String, kez: Int) {
+        for i in 1...kez {
+            webUygulamasiniKapat()
+            iste("/_temizle")
+            guard simgeyiAc(simge) else { return }
+            let t = Date()
+            let geldi = bekle("ilkKare", 60)
+            let sayfa = son("basladi")?["_adet"] as? Int ?? 0
+            yaz("AÇILIŞ \(ad) \(i)/\(kez): " + (geldi ? String(format: "%.1f sn", Date().timeIntervalSince(t)) : "GELMEDİ") + ", sayfa \(sayfa) kez yüklendi")
+            if !geldi { js("_tuval('\(ad)')"); resim("\(ad)-acilis\(i)-gelmedi") }
+        }
+        uyu(3)
+        dokunmaSapmasi(ad + " son açılış")
     }
 
     // MARK: denemeler
@@ -260,22 +280,29 @@ final class Deneme: XCTestCase {
     }
 
     func test2_AnaEkran() {
-        for v in ["V0", "V3", "V4"] {
-            ayarla(v)
-            safariAc()
-            guard bekle("ilkKare", 120) else { resim("ev-\(v)-safari-acilmadi"); continue }
-            uyu(2)
-            guard anaEkranaEkle("ev-\(v)") else { yaz("EKLENEMEDİ \(v)"); continue }
+        for v in ["V0", "V4"] {
+            var eklendi = false
+            for _ in 1...2 where !eklendi {
+                ayarla(v)
+                safariAc()
+                guard bekle("ilkKare", 120) else { resim("ev-\(v)-safari-acilmadi"); safari.terminate(); continue }
+                uyu(2)
+                eklendi = anaEkranaEkle("ev-\(v)")
+                if !eklendi { yaz("EKLENEMEDİ \(v)"); safari.terminate(); uyu(2) }
+            }
+            guard eklendi else { continue }
             ayarla(v)
             guard simgeyiAc(v) else { continue }
             evUygulamasiniDene("ev-\(v)")
             webUygulamasiniKapat()
-        }
-        // Eskiden eklenmiş simge (V0) yeni sürümleri açınca ne oluyor?
-        ayarla("V4")
-        if simgeyiAc("V0") {
-            evUygulamasiniDene("eskisimge-V4")
-            webUygulamasiniKapat()
+            guard v == "V0" else { tekrarTekrarAc("ev-V4", simge: "V4", kez: 3); webUygulamasiniKapat(); continue }
+            // Eskiden eklenmiş simge yeni sürümü açınca ne oluyor?
+            ayarla("V4")
+            if simgeyiAc("V0") {
+                evUygulamasiniDene("eskisimge-V4")
+                tekrarTekrarAc("eskisimge-V4", simge: "V0", kez: 5)
+                webUygulamasiniKapat()
+            }
         }
     }
 
@@ -327,46 +354,62 @@ final class Deneme: XCTestCase {
             safariAc()
             guard bekle("ilkKare", 120) else { continue }
             uyu(3)
-            let alt: CGFloat = altBosluk()
+            let y = yerler()
             nabiz("\(v) Bugün (boşta)")
             iste("/_islemci?ad=" + kod("\(v) Bugün (boşta)"))
-            sekme(4, altBosluk: alt)
+            sekme(4, y.menu)
             resim("donma-\(v)-1-odak")
-            dokun(en * 0.73, (isaret()?.minY ?? 300) - 300 + 56 + 8 + 24); uyu(1)
+            dokun(en * 0.73, y.ust + 88); uyu(1)
             resim("donma-\(v)-2-istatistik")
             nabiz("\(v) Odak > İstatistik açık")
             iste("/_islemci?ad=" + kod("\(v) Odak > İstatistik açık"))
             // Tam ekran odak sayacı.
-            let ust = (isaret()?.minY ?? 300) - 300
-            dokun(en * 0.27, ust + 56 + 8 + 24); uyu(1)
-            dokun(en - 78, ust + 186); uyu(2)
+            dokun(en * 0.27, y.ust + 88); uyu(1)
+            dokun(en - 78, y.ust + 212); uyu(2)
             resim("donma-\(v)-2b-sayac")
             nabiz("\(v) Odak sayacı (tam ekran)")
             iste("/_islemci?ad=" + kod("\(v) Odak sayacı (tam ekran)"))
-            dokun(en * 0.83, boy - alt - 42); uyu(2)
-            dokun(en * 0.73, ust + 56 + 8 + 24); uyu(1)
-            sekme(0, altBosluk: alt)
+            dokun(en * 0.83, y.menu - 10); uyu(2)
+            dokun(en * 0.73, y.ust + 88); uyu(1)
+            sekme(0, y.menu)
             resim("donma-\(v)-3-bugune-dondu")
             nabiz("\(v) Bugün (Odak arkada)")
-            sekme(1, altBosluk: alt)
+            sekme(1, y.menu)
             nabiz("\(v) Dersler (Odak arkada)")
             iste("/_islemci?ad=" + kod("\(v) Dersler (Odak arkada)"))
-            // Çizim süreci öndeyken kapanırsa ekran kendine geliyor mu?
-            sekme(0, altBosluk: alt)
-            iste("/_cizimioldur"); uyu(3)
+            // Çizim süreci öndeyken kapanırsa ekran kendine geliyor, dokunma çalışıyor mu?
+            sekme(0, y.menu)
+            iste("/_cizimioldur"); uyu(4)
             resim("donma-\(v)-4-cizim-sureci-kapaninca")
+            js("_tuval('\(v) çizim süreci kapanınca')")
+            sekme(1, y.menu)
+            resim("donma-\(v)-4b-derslere-dokundu")
+            sekme(0, y.menu)
             // Arka plandayken kapanırsa?
             XCUIDevice.shared.press(.home); uyu(3)
             iste("/_cizimioldur"); uyu(3)
-            safari.activate(); uyu(4)
+            safari.activate(); uyu(5)
             resim("donma-\(v)-5-arkada-kapanip-donunce")
+            js("_tuval('\(v) arkada kapanıp dönünce')")
+            sekme(1, y.menu)
+            resim("donma-\(v)-5b-derslere-dokundu")
         }
     }
 
-    /// Safari'de sayfanın alt kenarı ile ekranın alt kenarı arası.
-    func altBosluk() -> CGFloat {
-        js("_olcu('alt boşluk')")
-        guard let i = isaret(), let o = son("olcu"), let b = o["belge"] as? [Double] else { return 80 }
-        return boy - (i.minY - 300 + CGFloat(b[1]))
+    /// Açılış sırasında çizim bağlantısı koparsa uygulama kendini toparlıyor mu?
+    /// V6 eski sürüm, V5 yeni sürüm.
+    func test5_BozukAcilis() {
+        for v in ["V6", "V5"] {
+            ayarla(v)
+            safariAc()
+            _ = bekle("basladi", 40)
+            uyu(25)
+            yaz("BOZUK AÇILIŞ \(v): sayfa \(son("basladi")?["_adet"] ?? 0) kez yüklendi, ilk kare \(son("ilkKare")?["_adet"] ?? 0) kez geldi")
+            js("_tuval('bozuk \(v)')")
+            resim("bozuk-\(v)-1")
+            let y = yerler()
+            sekme(1, y.menu)
+            resim("bozuk-\(v)-2-derslere-dokundu")
+        }
     }
 }

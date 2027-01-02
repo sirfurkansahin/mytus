@@ -6,6 +6,19 @@
     if (TOHUM === 'yok') localStorage.clear();
     else if (TOHUM !== 'birak') localStorage.setItem('mytus_data.json', __VERI__);
   } catch (e) {}
+  // V5 ve V6: ilk açılışta çizim bağlantısı daha kurulurken kopar, yenileyince düzelir.
+  // Gerçek iPhone'da çizim süreci açılış sırasında kapanınca olan şey.
+  if ((V === 'V5' || V === 'V6') && !sessionStorage.getItem('_bozuldu')) {
+    var gc = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (t) {
+      var g = gc.apply(this, arguments);
+      if (g && /^webgl/.test(t) && arguments.length > 1) {
+        sessionStorage.setItem('_bozuldu', '1');
+        g.getExtension('WEBGL_lose_context').loseContext();
+      }
+      return g;
+    };
+  }
   function gonder(o) {
     o.v = V; o.t = Date.now() - basla; o.sa = navigator.standalone === true;
     try { fetch('/_log', { method: 'POST', body: JSON.stringify(o), keepalive: true }); } catch (e) {}
@@ -28,8 +41,24 @@
       gv: vv ? [vv.width, vv.height, vv.offsetLeft, vv.offsetTop, vv.pageTop, vv.scale].map(function (x) { return Math.round(x * 100) / 100; }) : null,
       kaydirma: [scrollX, scrollY], pay: cs ? [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft] : null,
       flutter: r ? [r.left, r.top, r.width, r.height] : null, meta: m ? m.content : null,
-      odak: document.activeElement ? document.activeElement.tagName : null
+      odak: document.activeElement ? document.activeElement.tagName : null,
+      zemin: b ? getComputedStyle(b).backgroundColor : null,
+      tema: [].map.call(document.querySelectorAll('meta[name=theme-color]'), function (x) { return x.content; })
     });
+  };
+  // Flutter'ın tuvalleri ekran kartıyla mı (webgl) yoksa yavaş yedek yolla mı (2d) çiziyor?
+  window._tuval = function (ad) {
+    var l = [];
+    (function gez(k) {
+      k.querySelectorAll('*').forEach(function (e) {
+        if (e.tagName === 'CANVAS') {
+          var g = e.getContext('webgl2') || e.getContext('webgl');
+          l.push((g ? (g.isContextLost() ? 'webgl KOPUK' : 'webgl') : '2d YEDEK') + ' ' + e.width + 'x' + e.height);
+        }
+        if (e.shadowRoot) gez(e.shadowRoot);
+      });
+    })(document);
+    gonder({ tur: 'tuval', ad: ad, l: l });
   };
   ['pointerdown', 'pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(function (n) {
     window.addEventListener(n, function (e) {

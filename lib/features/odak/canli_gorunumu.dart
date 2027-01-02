@@ -8,8 +8,6 @@ import 'package:app/features/odak/canli_cizimleri.dart';
 import 'package:app/features/odak/canli_turleri.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:vector_graphics/vector_graphics_compat.dart'
-    show RenderingStrategy;
 
 /// Anahtarı verilen canlı türü; yoksa [yedek] metninden kararlı biçimde seçilir.
 CanliTuru canliBul(String? anahtar, {String yedek = ''}) {
@@ -30,16 +28,11 @@ class CanliResmi extends StatelessWidget {
     required this.tur,
     this.asama = 3,
     this.genislik = 48,
-    this.hareketli = false,
   });
 
   final CanliTuru tur;
   final int asama;
   final double genislik;
-
-  /// Resim sürekli yer değiştiriyorsa bir kez resme çevrilir, sonra hazır resim
-  /// kaydırılır. Yoksa onlarca parçası her karede baştan çizilir.
-  final bool hareketli;
 
   @override
   Widget build(BuildContext context) {
@@ -49,8 +42,6 @@ class CanliResmi extends StatelessWidget {
       height: genislik * 0.75,
       fit: BoxFit.contain,
       semanticsLabel: tur.ad,
-      renderingStrategy:
-          hareketli ? RenderingStrategy.raster : RenderingStrategy.picture,
     );
   }
 }
@@ -123,14 +114,13 @@ class YuzenCanli extends StatelessWidget {
   Widget build(BuildContext context) {
     final dursun = !TickerMode.valuesOf(context).enabled ||
         (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+    // Kayma tam piksele yuvarlanır: iPhone'da tarayıcı canlıyı bir kez hazırlar.
+    // Ara değerlerde her karede baştan hazırlıyordu.
+    final oran = MediaQuery.devicePixelRatioOf(context);
+    double tamPiksel(double v) => (v * oran).roundToDouble() / oran;
     return AnimatedBuilder(
       animation: dursun ? const AlwaysStoppedAnimation(0) : _yuzmeSaati,
-      child: CanliResmi(
-        tur: tur,
-        asama: asama,
-        genislik: genislik,
-        hareketli: true,
-      ),
+      child: CanliResmi(tur: tur, asama: asama, genislik: genislik),
       builder: (context, child) {
         final an = _yuzmeSaati.saniye + gecikmeSaniye;
         final (x, yon) = _konum(an / sureSaniye % 1.0);
@@ -138,7 +128,7 @@ class YuzenCanli extends StatelessWidget {
         final suzulme = (an / 2.6 % 2 - 1).abs();
         final y = (suzulme * 2 - 1) * 1.5 * genislik / 48;
         return Transform.translate(
-          offset: Offset(x * genlik, y),
+          offset: Offset(tamPiksel(x * genlik), tamPiksel(y)),
           child: Transform(
             alignment: Alignment.center,
             transform: Matrix4.diagonal3Values(yon == 0 ? 0.01 : yon, 1, 1),

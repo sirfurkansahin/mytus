@@ -112,5 +112,8 @@ void main() {
     // Kaymış kalan sayfa yerine alınır; çizim bağlantısı kopunca yeniden çizilir.
     expect(html, contains('window.scrollTo(0, 0)'));
     expect(html, contains("'webglcontextlost'"));
+    // Bağlantı tam açılışta koparsa sayfa kendini en çok 2 kez yeniler.
+    expect(html, contains('if (kez >= 2) return;'));
+    expect(html, contains('location.reload(); }, 2000)'));
   });
 }

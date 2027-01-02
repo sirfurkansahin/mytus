@@ -33,4 +33,17 @@ for (const v of ['V0', 'V4']) {
   console.log(v, 'hatalar', JSON.stringify(hatalar));
   await b.close();
 }
+// Açılışta çizim bağlantısı koparsa (V5) sayfa kendini yenileyip geliyor mu? V6: eski sürüm.
+for (const v of ['V6', 'V5']) {
+  await iste(`/_ayar?v=${v}&tohum=var`);
+  const b = await tarayici.newContext({ ...devices['Pixel 7'], serviceWorkers: 'block' });
+  const s = await b.newPage();
+  let kez = 0;
+  s.on('load', () => kez++);
+  await s.goto(adres + '/mytus/');
+  await s.waitForTimeout(15000);
+  await s.screenshot({ path: `cikti/android-${v}-bozuk-acilis.jpg`, type: 'jpeg', quality: 45, scale: 'css' });
+  console.log(v, 'bozuk açılış: sayfa', kez, 'kez yüklendi, yükleme perdesi', await s.evaluate(() => !!document.getElementById('loading')));
+  await b.close();
+}
 await tarayici.close();

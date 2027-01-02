@@ -27,6 +27,9 @@ VARYANTLAR = {
     'V2': ('eski', {'koru': True}),
     'V3': ('yeni', {'cubuk': 'black-translucent'}),
     'V4': ('yeni', {}),
+    # Açılışta çizim bağlantısı kopar (olcum.js): V5 yeni, V6 eski sürüm.
+    'V5': ('yeni', {}),
+    'V6': ('eski', {}),
 }
 KORU = """<script>(function(){function d(){document.querySelectorAll('meta[name=viewport]').forEach(function(m){
 if(m.content.indexOf('viewport-fit')<0)m.content+=', viewport-fit=cover';});}
@@ -108,7 +111,7 @@ class Isleyici(http.server.SimpleHTTPRequestHandler):
         elif u.path == '/_son':
             with kilit:
                 uygun = [o for o in durum['olaylar'] if o['tur'] == q['tur']]
-            self.yanit(json.dumps(uygun[-1] if uygun else None))
+            self.yanit(json.dumps({**uygun[-1], '_adet': len(uygun)} if uygun else None))
         elif u.path == '/_temizle':
             with kilit:
                 durum['olaylar'] = []
