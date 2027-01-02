@@ -83,9 +83,12 @@ void main() {
 
   test('Giriş sayfası iPhone ayarlarını taşır', () {
     final html = File('web/index.html').readAsStringSync();
-    final gorunum =
-        RegExp('<meta name="viewport" content="([^"]*)">').firstMatch(html);
-    expect(gorunum?.group(1), contains('viewport-fit=cover'));
+    // Ekranın tamamını kaplama yalnız iPhone/iPad'de açılır; Android değişmez.
+    expect(
+      html,
+      contains('<meta name="viewport" content="width=device-width, initial-scale=1.0">'),
+    );
+    expect(html, contains("', viewport-fit=cover'"));
     final cubuk = RegExp(
       'name="apple-mobile-web-app-status-bar-style" content="([^"]*)"',
     ).firstMatch(html);

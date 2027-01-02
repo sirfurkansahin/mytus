@@ -129,3 +129,36 @@ jobs:
             echo
             echo "RESIMSON"
           done
+
+  android:
+    name: Android Chrome
+    needs: derle
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: siteler
+          pattern: site-*
+      - name: Dene
+        run: |
+          mv siteler/site-eski siteler/eski || true
+          mv siteler/site-yeni siteler/yeni || true
+          python3 .github/ios-deneme/tohum.py
+          nohup python3 .github/ios-deneme/sunucu.py siteler cikti 8080 > sunucu.log 2>&1 &
+          npm install --no-save playwright@1.66.1 > /dev/null 2>&1
+          npx playwright install --with-deps chromium > /dev/null 2>&1
+          cp .github/ios-deneme/android.mjs android.mjs
+          node android.mjs
+      - name: Ekran görüntüleri
+        if: always()
+        run: |
+          cd cikti || exit 0
+          for f in *.png; do
+            convert "$f" -resize 412x -quality 40 /tmp/r.jpg
+            echo "RESIMBAS ${f%.png}"
+            base64 -w 2000 /tmp/r.jpg
+            echo "RESIMSON"
+          done

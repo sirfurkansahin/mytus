@@ -25,11 +25,16 @@
   <title>MY TUS</title>
   <link rel="manifest" href="manifest.json">
 
-  <!--
-    viewport-fit=cover silinmemeli: Flutter (3.50 ve sonrası) ekranın çentik ve
-    alt çizgi payını yalnız bu varken okur; yoksa SafeArea çalışmaz.
-  -->
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    // Yalnız iPhone ve iPad: sayfa ekranın tamamını kaplar, Flutter (3.50 ve
+    // sonrası) alt çizginin payını buradan okur. Silinirse alt menü çizginin
+    // altında kalır. Android'de gerekmez; orada görünüm değişmesin diye yok.
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+      document.querySelector('meta[name="viewport"]').content += ', viewport-fit=cover';
+    }
+  </script>
 
   <style>
     body {

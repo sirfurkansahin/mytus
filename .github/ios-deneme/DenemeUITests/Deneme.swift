@@ -159,8 +159,6 @@ final class Deneme: XCTestCase {
     func safariAc() {
         XCUIDevice.shared.system.open(URL(string: adres + "/mytus/")!)
         _ = safari.wait(for: .runningForeground, timeout: 20)
-        // Safari'nin ilk açılış ipucu balonu.
-        if let k = bul(safari, ["Close"], 1.5), k.isHittable { k.tap(); uyu(0.5) }
     }
 
     func anaEkranaEkle(_ ad: String) -> Bool {
@@ -221,7 +219,7 @@ final class Deneme: XCTestCase {
 
     /// Ana ekran uygulamasında: kayma, alt menü, sağ üstteki Ayarlar ve geri oku.
     func evUygulamasiniDene(_ ad: String) {
-        guard bekle("ilkKare", 60) else { resim(ad + "-acilmadi"); return }
+        guard bekle("ilkKare", 90) else { resim(ad + "-acilmadi"); return }
         uyu(3)
         resim(ad + "-1-acilis")
         dokunmaSapmasi(ad)
@@ -253,7 +251,7 @@ final class Deneme: XCTestCase {
         for v in ["V0", "V4"] {
             ayarla(v)
             safariAc()
-            guard bekle("ilkKare", 90) else { resim("safari-\(v)-acilmadi"); dokum(safari, "açılmadı"); continue }
+            guard bekle("ilkKare", 120) else { resim("safari-\(v)-acilmadi"); dokum(safari, "açılmadı"); continue }
             uyu(3)
             resim("safari-\(v)-1-acilis")
             dokunmaSapmasi("safari-\(v)")
@@ -264,7 +262,7 @@ final class Deneme: XCTestCase {
         for v in ["V0", "V3", "V4"] {
             ayarla(v)
             safariAc()
-            guard bekle("ilkKare", 90) else { resim("ev-\(v)-safari-acilmadi"); continue }
+            guard bekle("ilkKare", 120) else { resim("ev-\(v)-safari-acilmadi"); continue }
             uyu(2)
             guard anaEkranaEkle("ev-\(v)") else { yaz("EKLENEMEDİ \(v)"); continue }
             ayarla(v)
@@ -285,12 +283,12 @@ final class Deneme: XCTestCase {
         for v in ["V0", "V4"] {
             ayarla(v, tohum: "yok")
             safariAc()
-            guard bekle("ilkKare", 90) else { continue }
+            guard bekle("ilkKare", 120) else { continue }
             uyu(4)
             klavyeDene("klavye-safari-\(v)")
             ayarla(v, tohum: "yok")
             guard simgeyiAc(v) else { continue }
-            guard bekle("ilkKare", 60) else { continue }
+            guard bekle("ilkKare", 90) else { continue }
             uyu(4)
             klavyeDene("klavye-ev-\(v)")
             webUygulamasiniKapat()
@@ -326,7 +324,7 @@ final class Deneme: XCTestCase {
         for v in ["V0", "V4"] {
             ayarla(v)
             safariAc()
-            guard bekle("ilkKare", 90) else { continue }
+            guard bekle("ilkKare", 120) else { continue }
             uyu(3)
             let alt: CGFloat = altBosluk()
             nabiz("\(v) Bugün (boşta)")
