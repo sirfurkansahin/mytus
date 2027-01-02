@@ -156,18 +156,22 @@
       document.addEventListener('visibilitychange', denetle);
     })();
 
-    // iPhone, uygulama arkadayken ya da bellek azalınca çizim bağlantısını
-    // kesebiliyor. Flutter bağlantıyı yeniliyor ama yeniden çizmiyor: ekran
-    // kapkara ve donuk kalıyordu. Bağlantı kopunca yeniden çizim istenir.
-    // Tam açılırken koparsa Flutter bir daha hiç çizemiyor; o zaman sayfa
-    // kendiliğinden yenilenir (art arda en çok 2 kez).
+    // iPhone, uygulama arkadayken ya da bellek azalınca çizim sürecini kapatıyor.
+    // Flutter bağlantıyı hemen yenilemeye kalkıyor; süreç daha ayakta değilse çok
+    // yavaş yedek çizime düşüp öyle kalıyor, ekranı da yeniden çizmiyor (kara,
+    // donuk ekran). Burada kopma haberi Flutter'a, uygulama öndeyken ve bağlantı
+    // yeniden kurulabildiğinde verilir, ardından yeniden çizim istenir.
     (function () {
-      var asil = HTMLCanvasElement.prototype.getContext;
+      var olustur = document.createElement;
       var acildi = false, yenilenecek = false, anahtar = 'acilis-yenileme';
+
       window.addEventListener('flutter-first-frame', function () {
         acildi = true;
         if (!yenilenecek) try { sessionStorage.removeItem(anahtar); } catch (e) {}
       }, { once: true });
+
+      // Tam açılırken koparsa Flutter bir daha hiç çizemiyor: sayfa kendiliğinden
+      // yenilenir (art arda en çok 2 kez).
       function acilistaKoptu() {
         try {
           var kez = Number(sessionStorage.getItem(anahtar));
@@ -177,20 +181,43 @@
         yenilenecek = true;
         setTimeout(function () { location.reload(); }, 2000);
       }
-      function koptu() {
-        if (!acildi && !yenilenecek) acilistaKoptu();
-        var hedef = window.visualViewport || window;
-        [50, 500].forEach(function (ms) {
-          setTimeout(function () { hedef.dispatchEvent(new Event('resize')); }, ms);
-        });
-      }
-      HTMLCanvasElement.prototype.getContext = function (tur) {
-        var baglam = asil.apply(this, arguments);
-        if (baglam && /^webgl/.test(tur) && !this.kopmaIzleniyor) {
-          this.kopmaIzleniyor = true;
-          this.addEventListener('webglcontextlost', koptu);
+
+      function hazirOlunca(devam, kalan) {
+        if (document.hidden) {
+          document.addEventListener('visibilitychange', function () {
+            hazirOlunca(devam, kalan);
+          }, { once: true });
+          return;
         }
-        return baglam;
+        var sinama = olustur.call(document, 'canvas').getContext('webgl');
+        var hazir = !!sinama && !sinama.isContextLost();
+        var birak = hazir && sinama.getExtension('WEBGL_lose_context');
+        if (birak) birak.loseContext();
+        // 10 saniyede kurulamazsa beklenmez: yavaş çizim, hiç çizmemekten iyidir.
+        if (hazir || !kalan) devam();
+        else setTimeout(function () { hazirOlunca(devam, kalan - 1); }, 250);
+      }
+
+      function koptu(olay) {
+        if (olay.hazir) return;
+        olay.stopImmediatePropagation();
+        if (!acildi && !yenilenecek) acilistaKoptu();
+        var tuval = this;
+        hazirOlunca(function () {
+          var haber = new Event('webglcontextlost');
+          haber.hazir = true;
+          tuval.dispatchEvent(haber);
+          var hedef = window.visualViewport || window;
+          [50, 500].forEach(function (ms) {
+            setTimeout(function () { hedef.dispatchEvent(new Event('resize')); }, ms);
+          });
+        }, 40);
+      }
+
+      document.createElement = function (ad) {
+        var oge = olustur.apply(this, arguments);
+        if (/^canvas$/i.test(ad)) oge.addEventListener('webglcontextlost', koptu);
+        return oge;
       };
     })();
   </script>

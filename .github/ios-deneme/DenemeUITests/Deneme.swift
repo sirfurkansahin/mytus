@@ -115,7 +115,8 @@ final class Deneme: XCTestCase {
 
     // MARK: ölçümler
 
-    /// İşaretin göründüğü yer ile dokunmanın sayfaya ulaştığı yeri karşılaştırır.
+    /// İşaretin göründüğü yer ile Flutter'ın gördüğü dokunma yerini karşılaştırır.
+    /// Flutter offsetY okur; sayfa kaymışsa clientY doğru, offsetY yanlış olur.
     @discardableResult
     func dokunmaSapmasi(_ ad: String) -> CGFloat? {
         js("_olcu('\(ad)')")
@@ -123,11 +124,11 @@ final class Deneme: XCTestCase {
         iste("/_temizle")
         dokun(i.midX, i.midY)
         uyu(0.8)
-        guard let p = son("pointerdown"), let y = p["y"] as? Double else {
+        guard let p = son("pointerdown"), let y = p["oy"] as? Double else {
             yaz("SAPMA \(ad): işaret ekranda y=\(i.midY), DOKUNMA SAYFAYA HİÇ ULAŞMADI"); return nil
         }
         let sapma = CGFloat(y) - 312
-        yaz("SAPMA \(ad): işaret ekranda y=\(i.midY) (sayfada 312), dokunma sayfada y=\(y) → \(sapma) nokta kayma")
+        yaz("SAPMA \(ad): işaret ekranda y=\(i.midY) (sayfada 312), Flutter'ın gördüğü y=\(y) → \(sapma) nokta kayma")
         return sapma
     }
 
@@ -137,7 +138,7 @@ final class Deneme: XCTestCase {
         dokun(x, y)
         uyu(1.8)
         if let p = son("pointerdown") {
-            yaz("DOKUNUŞ \(ad): ekranda (\(Int(x)), \(Int(y))) → sayfada (\(p["x"] ?? "?"), \(p["y"] ?? "?"))")
+            yaz("DOKUNUŞ \(ad): ekranda (\(Int(x)), \(Int(y))) → sayfada y=\(p["y"] ?? "?"), Flutter'ın gördüğü y=\(p["oy"] ?? "?")")
         } else { yaz("DOKUNUŞ \(ad): ekranda (\(Int(x)), \(Int(y))) → SAYFAYA ULAŞMADI") }
     }
 
@@ -256,10 +257,15 @@ final class Deneme: XCTestCase {
             iste("/_temizle")
             guard simgeyiAc(simge) else { return }
             let t = Date()
-            let geldi = bekle("ilkKare", 60)
+            while Date().timeIntervalSince(t) < 60, son("ilkKare") == nil {
+                // iOS uygulamayı kapatmadıysa sayfa yeniden yüklenmez, kaldığı yerden açılır.
+                if Date().timeIntervalSince(t) > 12, son("basladi") == nil { break }
+                uyu(0.5)
+            }
             let sayfa = son("basladi")?["_adet"] as? Int ?? 0
-            yaz("AÇILIŞ \(ad) \(i)/\(kez): " + (geldi ? String(format: "%.1f sn", Date().timeIntervalSince(t)) : "GELMEDİ") + ", sayfa \(sayfa) kez yüklendi")
-            if !geldi { js("_tuval('\(ad)')"); resim("\(ad)-acilis\(i)-gelmedi") }
+            let geldi = son("ilkKare") != nil
+            yaz("AÇILIŞ \(ad) \(i)/\(kez): " + (geldi ? String(format: "%.1f sn", Date().timeIntervalSince(t)) + ", sayfa \(sayfa) kez yüklendi" : sayfa == 0 ? "kaldığı yerden açıldı" : "GELMEDİ"))
+            if !geldi && sayfa > 0 { js("_tuval('\(ad)')"); resim("\(ad)-acilis\(i)-gelmedi") }
         }
         uyu(3)
         dokunmaSapmasi(ad + " son açılış")
@@ -385,21 +391,24 @@ final class Deneme: XCTestCase {
             sekme(1, y.menu)
             resim("donma-\(v)-4b-derslere-dokundu")
             sekme(0, y.menu)
-            // Arka plandayken kapanırsa?
-            XCUIDevice.shared.press(.home); uyu(3)
-            iste("/_cizimioldur"); uyu(3)
-            safari.activate(); uyu(5)
+            // Arka plandayken kapanırsa? Her dönüşte çizim yolu yazılır.
+            for i in 1...5 {
+                XCUIDevice.shared.press(.home); uyu(3)
+                iste("/_cizimioldur"); uyu(3)
+                safari.activate(); uyu(5)
+                js("_tuval('\(v) arkadan dönüş \(i)')")
+            }
             resim("donma-\(v)-5-arkada-kapanip-donunce")
-            js("_tuval('\(v) arkada kapanıp dönünce')")
             sekme(1, y.menu)
             resim("donma-\(v)-5b-derslere-dokundu")
+            nabiz("\(v) arkadan 5 kez dönünce")
+            iste("/_islemci?ad=" + kod("\(v) arkadan 5 kez dönünce"))
         }
     }
 
-    /// Açılış sırasında çizim bağlantısı koparsa uygulama kendini toparlıyor mu?
-    /// V6 eski sürüm, V5 yeni sürüm.
+    /// Tam açılırken çizim süreci kapanırsa uygulama geliyor mu? V5 yeni, V6 eski sürüm.
     func test5_BozukAcilis() {
-        for v in ["V6", "V5"] {
+        for v in ["V5", "V6"] {
             ayarla(v)
             safariAc()
             _ = bekle("basladi", 40)

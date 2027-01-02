@@ -6,15 +6,17 @@
     if (TOHUM === 'yok') localStorage.clear();
     else if (TOHUM !== 'birak') localStorage.setItem('mytus_data.json', __VERI__);
   } catch (e) {}
-  // V5 ve V6: ilk açılışta çizim bağlantısı daha kurulurken kopar, yenileyince düzelir.
-  // Gerçek iPhone'da çizim süreci açılış sırasında kapanınca olan şey.
-  if ((V === 'V5' || V === 'V6') && !sessionStorage.getItem('_bozuldu')) {
+  // V5 ve V6: çizim süreci, uygulama ilk çizim bağlantısını kurarken gerçekten kapatılır.
+  // Gerçek iPhone'da bellek azalınca olan şey. Sayfa yenilenirse bir daha kapatılmaz.
+  if ((V === 'V5' || V === 'V6') && !sessionStorage.getItem('_bozuldu' + V)) {
     var gc = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (t) {
       var g = gc.apply(this, arguments);
-      if (g && /^webgl/.test(t) && arguments.length > 1) {
-        sessionStorage.setItem('_bozuldu', '1');
-        g.getExtension('WEBGL_lose_context').loseContext();
+      if (g && /^webgl/.test(t) && arguments.length > 1 && !sessionStorage.getItem('_bozuldu' + V)) {
+        sessionStorage.setItem('_bozuldu' + V, '1');
+        var x = new XMLHttpRequest();
+        x.open('GET', '/_cizimioldur', false);
+        x.send();
       }
       return g;
     };

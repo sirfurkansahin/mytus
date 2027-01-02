@@ -27,7 +27,7 @@ VARYANTLAR = {
     'V2': ('eski', {'koru': True}),
     'V3': ('yeni', {'cubuk': 'black-translucent'}),
     'V4': ('yeni', {}),
-    # Açılışta çizim bağlantısı kopar (olcum.js): V5 yeni, V6 eski sürüm.
+    # Tam açılırken çizim süreci kapatılır (olcum.js): V5 yeni, V6 eski sürüm.
     'V5': ('yeni', {}),
     'V6': ('eski', {}),
 }
