@@ -1,6 +1,12 @@
 # HANDOFF.md: Devir notu
 
-Son guncelleme: 1 Ocak 2027 (`claude/speetus-kitap-eslesme`, PR #31 ile main'de).
+Son guncelleme: 2 Ocak 2027 (`claude/ocak-plani-kaldir`).
+
+## 2 Ocak 2027, tek seferlik SpeeTUS Ocak planı (`claude/ocak-plani-yukle`)
+- Kararlar: DECISIONS.md > "Tek Seferlik Ocak Planı". Kod: `lib/features/takvim/ocak_plani.dart` (önizleme + yükleme), `ocak_plani_verisi.dart` (ÜRETİLDİ: 207 video, gün + ders + konu adı), `ocak_plani_dialogu.dart`; `AnaIskelet` `?plan=ocak2027` adresinde bulut ilk eşitlemesi bitince bir kez sorar (`BulutSenkronServisi.ilkEsitlemeTamam` eklendi, eşitleme bitince bildirir). Düğme yok.
+- Günü geçen video yükleme gününe gelir; bitmiş ya da takvimde bekleyeni olan atlanır (ikinci açılış bir şey eklemez, kalıcı bayrak yok). Günlük yeni konu sınırı sorulmaz.
+- Test: `test/ocak_plani_test.dart`. PR #32 ile main'de.
+- 2 Ocak 2027 (`claude/ocak-plani-kaldir`): kullanıcı planı yükledi ve kodun kaldırılmasını istedi ("Yükledim. Kaldır"). Üç dosya, test, `AnaIskelet` bağlantı kontrolü ve `ilkEsitlemeTamam` kaldırıldı. Yerleşen çalışmalar kullanıcının verisinde kalır.
 
 ## 1 Ocak 2027, SpeeTUS kitap eşleştirmesi (`claude/speetus-kitap-eslesme`, PR #31, kullanıcının "Birleştir" onayıyla)
 - Kararlar: DECISIONS.md > "SpeeTUS Kitap Eşleştirmesi". Kod: `lib/features/kutuphane/speetus_eslesme.dart` (konu adı → bölüm id), `speetus_eslesme_verisi.dart` (ÜRETİLDİ: 125 anahtar, 117 bölüm), `PlanDeposu._speetusBolumleriniIsaretle` (`calistim`, `hazirKlasorYukle`, `oncedenBitenleriAyarla` ve açılıştan çağrılır; yeni kayıt alanı yok, işaretlenecek bölüm yoksa veri değişmez, böylece senkron çakışması doğmaz). Test: `test/speetus_kitap_eslesme_test.dart`.
