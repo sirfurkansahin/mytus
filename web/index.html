@@ -123,9 +123,9 @@
       }, { once: true });
     })();
 
-    // iPhone (iOS 26 ve sonrası): klavye kapanınca Safari sayfayı yukarı kaymış
-    // bırakabiliyor; düğmeler göründükleri yerde basılmıyor. Yazı alanı açık
-    // değilken sayfa yerine alınır.
+    // iPhone: Safari sayfayı kaymış bırakabiliyor (ana ekrandan açılışta 62 nokta
+    // ölçüldü; klavye kapanınca da olabiliyor). O zaman düğmeler göründükleri
+    // yerde basılmıyor. Yazı alanı açık değilken sayfa yerine alınır.
     (function () {
       var gorunen = window.visualViewport;
       if (!gorunen) return;
@@ -139,13 +139,37 @@
           window.scrollTo(0, 0);
         }
       }
-      function sonra() {
+      function denetle() {
         [0, 120, 400, 900].forEach(function (ms) { setTimeout(yerineAl, ms); });
       }
-      document.addEventListener('focusout', sonra);
-      gorunen.addEventListener('resize', sonra);
-      window.addEventListener('pageshow', sonra);
-      document.addEventListener('visibilitychange', sonra);
+      ['scroll', 'resize'].forEach(function (olay) {
+        gorunen.addEventListener(olay, denetle);
+      });
+      window.addEventListener('scroll', denetle);
+      window.addEventListener('pageshow', denetle);
+      document.addEventListener('focusout', denetle);
+      document.addEventListener('visibilitychange', denetle);
+    })();
+
+    // iPhone, uygulama arkadayken ya da bellek azalınca çizim bağlantısını
+    // kesebiliyor. Flutter bağlantıyı yeniliyor ama yeniden çizmiyor: ekran
+    // kapkara ve donuk kalıyordu. Bağlantı kopunca yeniden çizim istenir.
+    (function () {
+      var asil = HTMLCanvasElement.prototype.getContext;
+      function yenidenCizdir() {
+        var hedef = window.visualViewport || window;
+        [50, 500].forEach(function (ms) {
+          setTimeout(function () { hedef.dispatchEvent(new Event('resize')); }, ms);
+        });
+      }
+      HTMLCanvasElement.prototype.getContext = function (tur) {
+        var baglam = asil.apply(this, arguments);
+        if (baglam && /^webgl/.test(tur) && !this.kopmaIzleniyor) {
+          this.kopmaIzleniyor = true;
+          this.addEventListener('webglcontextlost', yenidenCizdir);
+        }
+        return baglam;
+      };
     })();
   </script>
   <script src="flutter_bootstrap.js" async></script>

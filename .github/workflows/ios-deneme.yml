@@ -57,7 +57,7 @@ jobs:
           retention-days: 1
 
   iphone:
-    name: iPhone (${{ matrix.makine }})
+    name: iPhone (iOS ${{ matrix.ios }})
     needs: derle
     if: ${{ !cancelled() }}
     runs-on: ${{ matrix.makine }}
@@ -65,8 +65,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macos-26: iOS 26 simülatörü, xcode-27: iOS 27 simülatörü.
-        makine: [macos-26, xcode-27]
+        include:
+          - makine: macos-15
+            ios: "18"
+          - makine: macos-26
+            ios: "26"
+          - makine: xcode-27
+            ios: "27"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -87,10 +92,11 @@ jobs:
         run: |
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool NO
           UDID=$(xcrun simctl list devices available -j | python3 -c "
-          import json, sys
+          import json, re, sys
           d = json.load(sys.stdin)['devices']
-          ios = sorted((k for k in d if 'iOS' in k), key=lambda k: [int(x) for x in k.split('iOS-')[1].split('-')])
-          secim = [c['udid'] for k in reversed(ios) for c in d[k] if c['name'] == 'iPhone 17']
+          ios = [k for k in d if re.search(r'iOS-${{ matrix.ios }}-\d+$', k)]
+          ios.sort(key=lambda k: -int(k.split('-')[-1]))
+          secim = [c['udid'] for k in ios for ad in ('iPhone 17', 'iPhone 16') for c in d[k] if c['name'] == ad]
           print(secim[0])")
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID"

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:app/app/ana_iskelet.dart';
 import 'package:app/app/kayit_hatasi_seridi.dart';
 import 'package:app/core/firebase_ayarlari.dart';
@@ -137,7 +135,7 @@ class MyTusApp extends StatefulWidget {
   State<MyTusApp> createState() => _MyTusAppState();
 }
 
-class _MyTusAppState extends State<MyTusApp> with WidgetsBindingObserver {
+class _MyTusAppState extends State<MyTusApp> {
   late final PlanDeposu _deposu;
   IlerlemePaylasimi? _ilerlemePaylasimi;
   String? _sonOturumUid;
@@ -146,7 +144,6 @@ class _MyTusAppState extends State<MyTusApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     final senkron = widget.senkronServisi;
     _deposu = widget.deposu ??
         PlanDeposu(kayit: senkron ?? const DosyaKaydi());
@@ -166,32 +163,6 @@ class _MyTusAppState extends State<MyTusApp> with WidgetsBindingObserver {
     widget.kimlikServisi?.addListener(_oturumDegisti);
     widget.senkronServisi?.addListener(_senkronDegisti);
     _oturumDegisti();
-  }
-
-  final List<Timer> _uyanmaKareleri = [];
-
-  /// Öne gelince ekran birkaç kez yeniden çizilir. iPhone, uygulama arka
-  /// plandayken ekran kartı bağlantısını kesebiliyor; Flutter bağlantıyı
-  /// yeniliyor ama yeni çizim istemiyor ve ekran boş ya da donuk kalıyor.
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState durum) {
-    _uyanmaKareleriniBirak();
-    if (durum != AppLifecycleState.resumed) return;
-    for (final ms in const [100, 500, 1500]) {
-      _uyanmaKareleri.add(
-        Timer(
-          Duration(milliseconds: ms),
-          WidgetsBinding.instance.scheduleForcedFrame,
-        ),
-      );
-    }
-  }
-
-  void _uyanmaKareleriniBirak() {
-    for (final t in _uyanmaKareleri) {
-      t.cancel();
-    }
-    _uyanmaKareleri.clear();
   }
 
   bool _cakismaSoruluyor = false;
@@ -232,8 +203,6 @@ class _MyTusAppState extends State<MyTusApp> with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _uyanmaKareleriniBirak();
     widget.kimlikServisi?.removeListener(_oturumDegisti);
     widget.senkronServisi?.removeListener(_senkronDegisti);
     _ilerlemePaylasimi?.durdur();

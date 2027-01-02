@@ -10,6 +10,7 @@ import http.server
 import json
 import os
 import re
+import subprocess
 import sys
 import threading
 import time
@@ -123,6 +124,17 @@ class Isleyici(http.server.SimpleHTTPRequestHandler):
                 # Yeni açılan sayfa (son = -1) eski komutları çalıştırmaz.
                 k = [x for x in durum['komutlar'] if x[0] > son] if son >= 0 else [[durum['no'], '0']]
             self.yanit(json.dumps(k))
+        elif u.path == '/_cizimioldur':
+            # Gerçek iPhone'da bellek azalınca olan şey: çizim süreci (GPU) kapanır.
+            r = subprocess.run("pgrep -fl 'WebKit.GPU|GPUExtension'; pkill -9 -f 'WebKit.GPU|GPUExtension'",
+                               shell=True, capture_output=True, text=True)
+            yaz('ÇİZİM SÜRECİ KAPATILDI ' + ' | '.join(x[-60:] for x in r.stdout.strip().split('\n')))
+            self.yanit('{}')
+        elif u.path == '/_islemci':
+            r = subprocess.run("top -l 3 -s 2 -n 40 -stats pid,cpu,command | grep -iE 'webcontent|webkit|gpuext' | tail -6",
+                               shell=True, capture_output=True, text=True)
+            yaz(f'İŞLEMCİ {q.get("ad", "")}: ' + ' | '.join(' '.join(x.split()) for x in r.stdout.strip().split('\n')))
+            self.yanit('{}')
         elif u.path.startswith('/mytus'):
             self.dosya(u.path[len('/mytus'):].lstrip('/'))
         else:
@@ -152,6 +164,11 @@ class Isleyici(http.server.SimpleHTTPRequestHandler):
             self.yanit(govde, tur)
 
 
+class Sunucu(http.server.ThreadingHTTPServer):
+    def handle_error(self, istek, adres):
+        pass  # Kapanan sayfanın yarım kalan istekleri günlüğü doldurmasın.
+
+
 if __name__ == '__main__':
     yaz(f'Sunucu {PORT} portunda: {[v for v in VARYANTLAR if os.path.isdir(os.path.join(KOK, VARYANTLAR[v][0]))]}')
-    http.server.ThreadingHTTPServer(('0.0.0.0', PORT), Isleyici).serve_forever()
+    Sunucu(('0.0.0.0', PORT), Isleyici).serve_forever()

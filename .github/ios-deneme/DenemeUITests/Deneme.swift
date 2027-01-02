@@ -7,8 +7,9 @@ final class Deneme: XCTestCase {
     let adres = "http://localhost:8080"
     lazy var safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
     lazy var evEkrani = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-    var en: CGFloat { UIScreen.main.bounds.width }
-    var boy: CGFloat { UIScreen.main.bounds.height }
+    lazy var ekran: CGSize = evEkrani.frame.size
+    var en: CGFloat { ekran.width }
+    var boy: CGFloat { ekran.height }
 
     final class Kutu: @unchecked Sendable { var metin = "" }
 
@@ -158,6 +159,8 @@ final class Deneme: XCTestCase {
     func safariAc() {
         XCUIDevice.shared.system.open(URL(string: adres + "/mytus/")!)
         _ = safari.wait(for: .runningForeground, timeout: 20)
+        // Safari'nin ilk açılış ipucu balonu.
+        if let k = bul(safari, ["Close"], 1.5), k.isHittable { k.tap(); uyu(0.5) }
     }
 
     func anaEkranaEkle(_ ad: String) -> Bool {
@@ -178,9 +181,12 @@ final class Deneme: XCTestCase {
         }
         guard let h = hedef, h.isHittable else { dokum(safari, "ana ekrana ekle yok"); resim(ad + "-ekleyok"); return false }
         h.tap(); uyu(2.5)
-        resim(ad + "-ekleme")
         if let s = bul(safari, ["Open as Web App"], 1) { yaz("Web uygulaması anahtarı: \(String(describing: s.value))") }
         guard let e = bul(safari, ["Add"], 5) else { dokum(safari, "Ekle düğmesi yok"); return false }
+        var n = 0
+        while !e.isEnabled && n < 40 { uyu(0.5); n += 1 }
+        uyu(0.5)
+        resim(ad + "-ekleme")
         e.tap(); uyu(3)
         return true
     }
@@ -193,11 +199,15 @@ final class Deneme: XCTestCase {
 
     func simgeyiAc(_ ad: String) -> Bool {
         XCUIDevice.shared.press(.home); uyu(1.5)
-        let s = evEkrani.icons[ad].firstMatch
-        if !s.waitForExistence(timeout: 5) { dokum(evEkrani, "simge yok \(ad)"); resim("simgeyok-\(ad)"); return false }
-        if !s.isHittable { evEkrani.swipeLeft(); uyu(1) }
-        s.tap()
-        return true
+        for _ in 0..<4 {
+            for s in evEkrani.icons.matching(identifier: ad).allElementsBoundByIndex where s.isHittable {
+                s.tap()
+                return true
+            }
+            evEkrani.swipeLeft(); uyu(1.2)
+        }
+        dokum(evEkrani, "simge yok \(ad)"); resim("simgeyok-\(ad)")
+        return false
     }
 
     /// Açık web uygulamasını tümüyle kapatır ki sonraki açılış sayfayı yeniden yüklesin.
@@ -251,7 +261,7 @@ final class Deneme: XCTestCase {
     }
 
     func test2_AnaEkran() {
-        for v in ["V0", "V1", "V2", "V3", "V4"] {
+        for v in ["V0", "V3", "V4"] {
             ayarla(v)
             safariAc()
             guard bekle("ilkKare", 90) else { resim("ev-\(v)-safari-acilmadi"); continue }
@@ -263,10 +273,9 @@ final class Deneme: XCTestCase {
             webUygulamasiniKapat()
         }
         // Eskiden eklenmiş simge (V0) yeni sürümleri açınca ne oluyor?
-        for v in ["V3", "V4"] {
-            ayarla(v)
-            guard simgeyiAc("V0") else { continue }
-            evUygulamasiniDene("eskisimge-\(v)")
+        ayarla("V4")
+        if simgeyiAc("V0") {
+            evUygulamasiniDene("eskisimge-V4")
             webUygulamasiniKapat()
         }
     }
@@ -288,26 +297,28 @@ final class Deneme: XCTestCase {
         }
     }
 
+    /// Giriş ekranı: E-posta kutusunun GÖRÜNDÜĞÜ yere dokunur, klavyeyi kapatır,
+    /// sonra "Hesap Açmadan Devam Et" düğmesine göründüğü yerde dokunur.
     func klavyeDene(_ ad: String) {
+        js("_olcu('\(ad)')")
         resim(ad + "-1-giris")
-        iste("/_temizle")
-        // Giriş ekranındaki yazı alanlarını aşağıdan yukarı arar (şifre alanı en altta).
-        var bulundu = false
-        var y = boy * 0.68
-        while y > boy * 0.3 {
-            dokun(en * 0.4, y); uyu(1.2)
-            if let f = son("focusin"), (f["hedef"] as? String) == "INPUT" { bulundu = true; break }
-            y -= 22
-        }
-        yaz("KLAVYE \(ad): yazı alanı \(bulundu ? "y=\(y)" : "BULUNAMADI")")
+        guard let o = son("olcu"), let b = o["belge"] as? [Double], let i = isaret() else { yaz("KLAVYE \(ad): ölçü yok"); return }
+        let yeni = (o["v"] as? String ?? "") >= "V3"
+        let alt = Double(((o["pay"] as? [String])?[2] ?? "0").replacingOccurrences(of: "px", with: "")) ?? 0
+        let ust = i.minY - 300
+        let orta = CGFloat((b[1] - (yeni ? alt : 0)) / 2)
+        dokunVeYaz(ad + " E-posta kutusu", en * 0.45, ust + orta - 71)
         uyu(2)
         js("_olcu('\(ad) klavye açık')")
-        resim(ad + "-2-klavye-acik")
+        resim(ad + "-2-epostaya-dokundu")
         // Boş bir yere dokununca klavye kapanır.
-        dokun(en * 0.5, boy * 0.14); uyu(2.5)
+        dokun(en * 0.5, ust + 12); uyu(2.5)
         js("_olcu('\(ad) klavye kapandı')")
         resim(ad + "-3-klavye-kapandi")
         dokunmaSapmasi(ad + " klavyeden sonra")
+        dokunVeYaz(ad + " Misafir düğmesi", en * 0.5, ust + orta + 252)
+        uyu(1)
+        resim(ad + "-4-misafir-dugmesine-dokundu")
     }
 
     /// Gizli sekmede çalışan canlandırma ve arka plandan dönüş.
@@ -319,25 +330,28 @@ final class Deneme: XCTestCase {
             uyu(3)
             let alt: CGFloat = altBosluk()
             nabiz("\(v) Bugün (boşta)")
+            iste("/_islemci?ad=" + kod("\(v) Bugün (boşta)"))
             sekme(4, altBosluk: alt)
             resim("donma-\(v)-1-odak")
             dokun(en * 0.73, (isaret()?.minY ?? 300) - 300 + 56 + 8 + 24); uyu(1)
             resim("donma-\(v)-2-istatistik")
             nabiz("\(v) Odak > İstatistik açık")
+            iste("/_islemci?ad=" + kod("\(v) Odak > İstatistik açık"))
             sekme(0, altBosluk: alt)
             resim("donma-\(v)-3-bugune-dondu")
             nabiz("\(v) Bugün (Odak arkada)")
             sekme(1, altBosluk: alt)
             nabiz("\(v) Dersler (Odak arkada)")
-            XCUIDevice.shared.press(.home); uyu(4)
-            safari.activate(); uyu(2)
-            resim("donma-\(v)-4-arka-plandan-dondu")
-            js("(function(){var n=0;function gez(k){k.querySelectorAll('*').forEach(function(e){if(e.shadowRoot)gez(e.shadowRoot);if(e.tagName==='CANVAS'){var g=e.getContext('webgl2')||e.getContext('webgl');if(g){var x=g.getExtension('WEBGL_lose_context');if(x){x.loseContext();n++;}}}});}gez(document);return 'ekran kartı bağlantısı koparıldı: '+n;})()")
-            uyu(2)
-            resim("donma-\(v)-5-baglanti-kopunca")
-            XCUIDevice.shared.press(.home); uyu(2)
-            safari.activate(); uyu(3)
-            resim("donma-\(v)-6-kopma-sonrasi-geri-donus")
+            iste("/_islemci?ad=" + kod("\(v) Dersler (Odak arkada)"))
+            // Çizim süreci öndeyken kapanırsa ekran kendine geliyor mu?
+            sekme(0, altBosluk: alt)
+            iste("/_cizimioldur"); uyu(3)
+            resim("donma-\(v)-4-cizim-sureci-kapaninca")
+            // Arka plandayken kapanırsa?
+            XCUIDevice.shared.press(.home); uyu(3)
+            iste("/_cizimioldur"); uyu(3)
+            safari.activate(); uyu(4)
+            resim("donma-\(v)-5-arkada-kapanip-donunce")
         }
     }
 

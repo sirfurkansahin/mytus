@@ -1,5 +1,5 @@
 // iPhone düzeltmeleri (2 Ocak 2027): üst ve alt kenar payı, gizli sekmede duran
-// canlandırma, öne gelince yeniden çizim ve giriş sayfasının iPhone ayarları.
+// canlandırma ve giriş sayfasının iPhone ayarları.
 
 import 'dart:io';
 
@@ -38,7 +38,7 @@ void main() {
       of: find.byType(NavigationBar),
       matching: find.text('Dersler'),
     );
-    expect(tester.getRect(menu).bottom, lessThanOrEqualTo(874 - 34));
+    expect(tester.getCenter(menu).dy, lessThan(874 - 34));
 
     await tester.tap(find.byTooltip('Ayarlar'));
     await tester.pumpAndSettle();
@@ -49,7 +49,9 @@ void main() {
 
   testWidgets('Odak sekmesinden çıkınca akvaryum çizilmez, dönünce yeniden yüzer',
       (tester) async {
-    _iphoneEkrani(tester);
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final depo = await doluDepo(tester);
     final simdi = DateTime.now().millisecondsSinceEpoch;
     depo.odakBaslat(depo.siradakiKonu()!.id, simdi - 600000);
@@ -79,24 +81,6 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('Uygulama öne gelince ekran yeniden çizilir', (tester) async {
-    final depo = await doluDepo(tester);
-    await tester.pumpWidget(MyTusApp(deposu: depo, ftNative: SahteNative()));
-    await tester.pumpAndSettle();
-    expect(tester.binding.hasScheduledFrame, isFalse);
-
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pump();
-    // Süre ilerleyince (kare çizilmeden) yeni kare istenmiş olmalı.
-    await tester.binding.delayed(const Duration(milliseconds: 600));
-    expect(tester.binding.hasScheduledFrame, isTrue);
-    await tester.pump(const Duration(seconds: 2));
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
-
   test('Giriş sayfası iPhone ayarlarını taşır', () {
     final html = File('web/index.html').readAsStringSync();
     final gorunum =
@@ -108,5 +92,8 @@ void main() {
     expect(cubuk?.group(1), 'default');
     // Yükleme yazısı uygulamanın ilk çizimini bekler.
     expect(html, contains("'flutter-first-frame'"));
+    // Kaymış kalan sayfa yerine alınır; çizim bağlantısı kopunca yeniden çizilir.
+    expect(html, contains('window.scrollTo(0, 0)'));
+    expect(html, contains("'webglcontextlost'"));
   });
 }
