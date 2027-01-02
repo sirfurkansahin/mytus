@@ -26,7 +26,7 @@ Future<PlanDeposu> _depo() async {
 void main() {
   test('plan verisi: 207 video, 1–31 Ocak, hepsi SpeeTUS konusu', () async {
     expect(ocakPlaniOgeleri.length, 207);
-    expect(ocakPlaniOgeleri.map((o) => o.konu).toSet().length, 207);
+    expect(ocakPlaniOgeleri.map((o) => '${o.ders}|${o.konu}').toSet().length, 207);
     expect(ocakPlaniOgeleri.every((o) => o.gun >= 1 && o.gun <= 31), isTrue);
     final d = await _depo();
     final o = ocakPlaniOnizle(d, DateTime(2027, 1, 1));
@@ -102,7 +102,8 @@ void main() {
     }
     var toplam = 0;
     for (final o in ocakPlaniOgeleri) {
-      final k = depo.siraliKonular.firstWhere((k) => k.ad == o.konu);
+      final ders = depo.tumDersler.firstWhere((d) => d.ad == o.ders);
+      final k = depo.konular(ders.id).firstWhere((k) => k.ad == o.konu);
       toplam += depo.calismalarKonu(k.id).length;
     }
     expect(toplam, 207);
