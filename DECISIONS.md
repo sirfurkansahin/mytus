@@ -272,3 +272,11 @@ Kullanıcının Claude'da kullandığı "Odak" sayfası MY TUS'a modül olarak e
 - Kitap kütüphanede yoksa bir şey olmaz; SpeeTUS klasörü eklendiği an videoları bitmiş bölümler işaretlenir. Kitaplar kendiliğinden eklenmez.
 - Odak'tan "önceden bitti" diye aktarılan videolar da sayılır (puan ve tekrar yine yok). Açılışta da tarama yapılır: videoları bitmiş ama işaretsiz bölümler işaretlenir (eski kayıtlar için); işaretlenecek bölüm yoksa veri değişmez.
 - İşaret kendiliğinden kaldırılmaz: "Çalıştım" geri alınsa da bölüm işaretli kalır. Tüm videoları bitmiş bir bölümün işareti elle kaldırılırsa bir sonraki açılışta geri gelir.
+
+## Tek Seferlik Ocak Planı (2 Ocak 2027 - Kullanıcı Kararı)
+| Konu | Karar |
+|---|---|
+| Kapsam | Kullanıcının SpeeTUS Ocak 2027 video planı (207 video, 1–31 Ocak) yalnız onun hesabına, tek seferlik yüklenir ("Sadece bana yüklensin tek seferlik olsun"). Uygulamada düğme yok. |
+| Yol | Gizli bağlantı: `https://sirfurkansahin.github.io/mytus/?plan=ocak2027`. Açılınca onay penceresi; "Yükle" videoları planlanan günlere yerleştirir. |
+| Kurallar (Claude varsayılanı) | Günü geçen video yükleme gününe gelir (planın kuralı: yapılamayan ertesi güne kayar). Bitmiş veya takvimde bekleyen yerleştirmesi olan video atlanır. Günlük yeni konu sınırı sorulmaz. |
+

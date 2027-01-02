@@ -1,4 +1,5 @@
 import 'package:app/core/gizli_ozellikler.dart';
+import 'package:app/features/auth/kimlik_servisi.dart';
 import 'package:app/features/bugun/bugun_ekrani.dart';
 import 'package:app/features/dersler/dersler_ekrani.dart';
 import 'package:app/features/dersler/plan_deposu.dart';
@@ -7,15 +8,22 @@ import 'package:app/features/ft_time/ft_kontrol.dart';
 import 'package:app/features/ft_time/ft_native.dart';
 import 'package:app/features/kutuphane/kutuphane_ekrani.dart';
 import 'package:app/features/odak/odak_ekrani.dart';
+import 'package:app/features/senkronizasyon/bulut_senkron_servisi.dart';
+import 'package:app/features/takvim/ocak_plani.dart';
+import 'package:app/features/takvim/ocak_plani_dialogu.dart';
 import 'package:app/features/takvim/takvim_ekrani.dart';
 import 'package:flutter/material.dart';
 
 /// Alt menülü ana çerçeve: Bugün · Dersler · Takvim · (Kütüphane / F.T. time) · Odak.
 /// 5. sekme Odak: 1 Ocak 2027 kullanıcı kararı (diğer sekmeler yerinde kalır).
 class AnaIskelet extends StatefulWidget {
-  const AnaIskelet({super.key, this.ftNative = const FtNative()});
+  const AnaIskelet({super.key, this.ftNative = const FtNative(), this.adres});
 
   final FtNative ftNative;
+
+  /// Açılış adresi (testte verilir; yoksa tarayıcının adresi). Ocak planı
+  /// bağlantısını tanımak için.
+  final Uri? adres;
 
   @override
   State<AnaIskelet> createState() => _AnaIskeletState();
@@ -37,6 +45,32 @@ class _AnaIskeletState extends State<AnaIskelet> with WidgetsBindingObserver {
         if (mounted) _ftKontrol.tazele();
       });
     }
+  }
+
+  bool _ocakPlaniSoruldu = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _ocakPlaniniDene();
+  }
+
+  /// Gizli Ocak planı bağlantısıyla açıldıysa, bulut eşitlemesi bitince bir
+  /// kez sorar (2 Ocak 2027 kullanıcı kararı: yalnız kendisine, tek seferlik).
+  void _ocakPlaniniDene() {
+    if (_ocakPlaniSoruldu) return;
+    if (!ocakPlaniBaglantisiMi(widget.adres ?? Uri.base)) return;
+    final senkron = SenkronKapsami.belki(context);
+    final oturum = KimlikKapsami.belki(context)?.aktifKullanici != null;
+    if (oturum &&
+        senkron != null &&
+        (!senkron.ilkEsitlemeTamam || senkron.bekleyenCakisma != null)) {
+      return; // Eşitleme bitince SenkronKapsami değişir, yeniden denenir.
+    }
+    _ocakPlaniSoruldu = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ocakPlaniniSor(context, DateTime.now());
+    });
   }
 
   @override

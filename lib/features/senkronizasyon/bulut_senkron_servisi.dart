@@ -108,6 +108,9 @@ class BulutSenkronServisi extends ChangeNotifier implements VeriKaydi {
   /// Bu hesap için cihazda bir yedek (seçilmeyen veri) var mı?
   bool get yedekVar => _yedekVar;
 
+  /// Girişteki ilk bulut eşitlemesi bitti mi? (Oturum yoksa false.)
+  bool get ilkEsitlemeTamam => _ilkEsitlemeTamam;
+
   void depoBagla(PlanDeposu depo) {
     _depo = depo;
   }
@@ -361,6 +364,8 @@ class BulutSenkronServisi extends ChangeNotifier implements VeriKaydi {
     _oncekiBekleyen = {};
     _yenidenDenemeZamanlayici?.cancel();
     await _cihazDurumunuYaz(sahipUid: kullanici.uid);
+    // İlk eşitlemeyi bekleyen ekranlar (ör. Ocak planı sorusu) haberdar olsun.
+    _bildir();
   }
 
   /// Girişteki çakışmayı kullanıcının seçimine göre çözer. Seçilmeyen taraf
