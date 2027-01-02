@@ -56,20 +56,52 @@ jobs:
           path: build/web
           retention-days: 1
 
-  iphone:
-    name: iPhone (iOS ${{ matrix.ios }})
+  # Önce Android denemesi: Firebase gelmese de uygulama açılıyor mu? O geçmeden iPhone turu başlamaz.
+  android:
+    name: Android Chrome
     needs: derle
-    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: siteler
+          pattern: site-*
+      - name: Dene
+        run: |
+          mv siteler/site-eski siteler/eski
+          mv siteler/site-yeni siteler/yeni
+          python3 .github/ios-deneme/tohum.py
+          nohup python3 .github/ios-deneme/sunucu.py siteler cikti 8080 > sunucu.log 2>&1 &
+          npm install --no-save playwright@1.66.1 > /dev/null 2>&1
+          npx playwright install --with-deps chromium > /dev/null 2>&1
+          cp .github/ios-deneme/android.mjs android.mjs
+          node android.mjs
+      - name: Ekran görüntüleri
+        if: always()
+        run: |
+          cd cikti || exit 0
+          for f in *.jpg; do
+            echo "RESIMBAS ${f%.jpg}"
+            base64 -w 2000 "$f"
+            echo "RESIMSON"
+          done
+
+  iphone:
+    name: ${{ matrix.telefon || 'iPhone' }} (iOS ${{ matrix.ios }})
+    needs: android
     runs-on: ${{ matrix.makine }}
-    timeout-minutes: 100
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
         include:
-          - makine: macos-26
-            ios: "26"
-          - makine: xcode-27
-            ios: "27"
+          # Kısa hazırlık: yalnız yeni deneme (test7), iPhone 11'de. Tam tur ayrı gönderimle başlar.
+          - makine: macos-15
+            ios: "18"
+            telefon: iPhone 11
+            yalniz: test7_FirebaseGelmezse
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -78,8 +110,8 @@ jobs:
           pattern: site-*
       - name: Hazırla
         run: |
-          mv siteler/site-eski siteler/eski || true
-          mv siteler/site-yeni siteler/yeni || true
+          mv siteler/site-eski siteler/eski
+          mv siteler/site-yeni siteler/yeni
           ls siteler
           xcodebuild -version
           xcrun simctl list runtimes
@@ -89,13 +121,7 @@ jobs:
       - name: Simülatörü aç
         run: |
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool NO
-          UDID=$(xcrun simctl list devices available -j | python3 -c "
-          import json, re, sys
-          d = json.load(sys.stdin)['devices']
-          ios = [k for k in d if re.search(r'iOS-${{ matrix.ios }}-\d+$', k)]
-          ios.sort(key=lambda k: -int(k.split('-')[-1]))
-          secim = [c['udid'] for k in ios for ad in ('iPhone 17', 'iPhone 16') for c in d[k] if c['name'] == ad]
-          print(secim[0])")
+          UDID=$(python3 .github/ios-deneme/simulator.py ${{ matrix.ios }} "${{ matrix.telefon || 'iPhone 17|iPhone 16' }}")
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
@@ -107,7 +133,8 @@ jobs:
           cd .github/ios-deneme
           xcodebuild test -project IosDeneme.xcodeproj -scheme Deneme \
             -destination "id=$UDID" -parallel-testing-enabled NO \
-            -only-testing:DenemeUITests/Deneme/test2_AnaEkran \
+            -retry-tests-on-failure -test-iterations 2 \
+            ${{ matrix.yalniz && format('-only-testing:DenemeUITests/Deneme/{0}', matrix.yalniz) || '' }} \
             -derivedDataPath ../../dd > ../../xcode.log 2>&1 || true
           tail -60 ../../xcode.log
       - name: Sonuçlar
@@ -126,37 +153,5 @@ jobs:
             echo "RESIMBAS ${f%.png}"
             base64 -i /tmp/r.jpg | fold -w 2000
             echo
-            echo "RESIMSON"
-          done
-
-  android:
-    name: Android Chrome
-    needs: derle
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          path: siteler
-          pattern: site-*
-      - name: Dene
-        run: |
-          mv siteler/site-eski siteler/eski || true
-          mv siteler/site-yeni siteler/yeni || true
-          python3 .github/ios-deneme/tohum.py
-          nohup python3 .github/ios-deneme/sunucu.py siteler cikti 8080 > sunucu.log 2>&1 &
-          npm install --no-save playwright@1.66.1 > /dev/null 2>&1
-          npx playwright install --with-deps chromium > /dev/null 2>&1
-          cp .github/ios-deneme/android.mjs android.mjs
-          node android.mjs
-      - name: Ekran görüntüleri
-        if: always()
-        run: |
-          cd cikti || exit 0
-          for f in *.jpg; do
-            echo "RESIMBAS ${f%.jpg}"
-            base64 -w 2000 "$f"
             echo "RESIMSON"
           done

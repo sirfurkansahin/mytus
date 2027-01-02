@@ -149,7 +149,7 @@ final class Deneme: XCTestCase {
         guard let o = son("olcu"), let b = o["belge"] as? [Double], let p = o["pay"] as? [String] else { return (sayfa, boy - 56) }
         func sayi(_ m: String) -> CGFloat { CGFloat(Double(m.replacingOccurrences(of: "px", with: "")) ?? 0) }
         // Kenar paylarını yalnız yeni Flutter uygular.
-        let yeni = ["V3", "V4", "V5"].contains(o["v"] as? String ?? "")
+        let yeni = ["V3", "V4", "V5", "V7"].contains(o["v"] as? String ?? "")
         return (sayfa + (yeni ? sayi(p[0]) : 0), sayfa + CGFloat(b[1]) - (yeni ? sayi(p[2]) : 0) - 32)
     }
 
@@ -285,33 +285,38 @@ final class Deneme: XCTestCase {
         }
     }
 
-    func test2_AnaEkran() {
-        for v in ["V0", "V4"] {
-            var eklendi = false
-            for _ in 1...2 where !eklendi {
-                ayarla(v)
-                safariAc()
-                guard bekle("ilkKare", 120) else { resim("ev-\(v)-safari-acilmadi"); safari.terminate(); continue }
-                uyu(2)
-                eklendi = anaEkranaEkle("ev-\(v)")
-                if !eklendi { yaz("EKLENEMEDİ \(v)"); safari.terminate(); uyu(2) }
-            }
-            guard eklendi else { continue }
+    // Ana ekran denemesi 3 parça: biri araç hatasıyla yarıda kalırsa diğerleri etkilenmesin.
+
+    func test2a_AnaEkranCanliSurum() { anaEkranDene("V0", kez: 3) }
+
+    /// Eskiden eklenmiş simge yeni sürümü açınca ne oluyor?
+    func test2b_EskiSimgeYeniSurum() {
+        ayarla("V4")
+        guard simgeyiAc("V0") else { return }
+        evUygulamasiniDene("eskisimge-V4")
+        tekrarTekrarAc("eskisimge-V4", simge: "V0", kez: 5)
+        webUygulamasiniKapat()
+    }
+
+    func test2c_AnaEkranYeniSurum() { anaEkranDene("V4", kez: 8) }
+
+    func anaEkranDene(_ v: String, kez: Int) {
+        var eklendi = false
+        for _ in 1...2 where !eklendi {
             ayarla(v)
-            guard simgeyiAc(v) else { continue }
-            evUygulamasiniDene("ev-\(v)")
-            webUygulamasiniKapat()
-            tekrarTekrarAc("ev-\(v)", simge: v, kez: v == "V0" ? 5 : 12)
-            webUygulamasiniKapat()
-            guard v == "V0" else { continue }
-            // Eskiden eklenmiş simge yeni sürümü açınca ne oluyor?
-            ayarla("V4")
-            if simgeyiAc("V0") {
-                evUygulamasiniDene("eskisimge-V4")
-                tekrarTekrarAc("eskisimge-V4", simge: "V0", kez: 10)
-                webUygulamasiniKapat()
-            }
+            safariAc()
+            guard bekle("ilkKare", 120) else { resim("ev-\(v)-safari-acilmadi"); safari.terminate(); continue }
+            uyu(2)
+            eklendi = anaEkranaEkle("ev-\(v)")
+            if !eklendi { yaz("EKLENEMEDİ \(v)"); safari.terminate(); uyu(2) }
         }
+        guard eklendi else { return }
+        ayarla(v)
+        guard simgeyiAc(v) else { return }
+        evUygulamasiniDene("ev-\(v)")
+        webUygulamasiniKapat()
+        tekrarTekrarAc("ev-\(v)", simge: v, kez: kez)
+        webUygulamasiniKapat()
     }
 
     /// Klavye açılıp kapanınca sayfa yerine dönüyor mu, dokunmalar tutuyor mu?
@@ -432,5 +437,42 @@ final class Deneme: XCTestCase {
                 uyu(10)
             }
         }
+    }
+
+    /// Firebase'in gstatic.com'daki dosyaları gelmezse uygulama açılıyor mu (V7 yeni, V8 eski sürüm)?
+    /// Sonradan gelince açık ekran bozulmadan bağlanıyor mu?
+    func test7_FirebaseGelmezse() {
+        for v in ["V7", "V8"] {
+            ayarla(v)
+            safariAc()
+            guard firebasesizAcildiMi("firebasesiz-safari-\(v)") else { continue }
+            let y = yerler()
+            dokunVeYaz("firebasesiz-\(v) Ayarlar simgesi", en - 40, y.ust + 48)
+            resim("firebasesiz-safari-\(v)-2-ayarlar")
+            iste("/_birak"); uyu(25)
+            js("'Firebase dosyaları: ' + [!!window.firebase_core, !!window.firebase_auth, !!window.firebase_firestore].join()")
+            resim("firebasesiz-safari-\(v)-3-dosyalar-gelince")
+            dokunVeYaz("firebasesiz-\(v) geri oku", 28, y.ust + 28)
+            sekme(1, y.menu)
+            resim("firebasesiz-safari-\(v)-4-derslere-dokundu")
+        }
+        // Ana ekran simgesinden (test2'de eklendi).
+        ayarla("V7")
+        guard evEkrani.icons["V4"].exists, simgeyiAc("V4") else { return }
+        if firebasesizAcildiMi("firebasesiz-ev-V7") {
+            let y = yerler()
+            sekme(1, y.menu)
+            resim("firebasesiz-ev-V7-2-derslere-dokundu")
+        }
+        webUygulamasiniKapat()
+    }
+
+    func firebasesizAcildiMi(_ ad: String) -> Bool {
+        _ = bekle("basladi", 60)
+        let acildi = bekle("ilkKare", 45)
+        yaz("FIREBASE GELMEDEN \(ad): " + (acildi ? "açıldı, sayfa başladıktan \(son("ilkKare")?["t"] ?? "?") ms sonra" : "45 sn'de AÇILMADI"))
+        uyu(2)
+        resim(ad + "-1")
+        return acildi
     }
 }

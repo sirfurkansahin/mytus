@@ -30,13 +30,18 @@ VARYANTLAR = {
     # Tam açılırken çizim süreci kapatılır (olcum.js): V5 yeni, V6 eski sürüm.
     'V5': ('yeni', {}),
     'V6': ('eski', {}),
+    # Firebase'in gstatic.com'daki dosyaları /_birak denene kadar gelmez: V7 yeni, V8 eski sürüm.
+    'V7': ('yeni', {}),
+    'V8': ('eski', {}),
 }
+FIREBASE = 'https://www.gstatic.com/firebasejs/'
 KORU = """<script>(function(){function d(){document.querySelectorAll('meta[name=viewport]').forEach(function(m){
 if(m.content.indexOf('viewport-fit')<0)m.content+=', viewport-fit=cover';});}
 new MutationObserver(d).observe(document.head,{childList:true});})();</script>"""
 
 durum = {'v': 'V0', 'tohum': 'var', 'olaylar': [], 'komutlar': [], 'no': 0}
 kilit = threading.Lock()
+birak = threading.Event()
 T0 = time.time()
 with open(os.path.join(BURASI, 'tohum.json'), encoding='utf-8') as f:
     VERI = f.read()
@@ -106,6 +111,7 @@ class Isleyici(http.server.SimpleHTTPRequestHandler):
             with kilit:
                 durum.update({k: q[k] for k in ('v', 'tohum') if k in q})
                 durum['olaylar'], durum['komutlar'] = [], []
+            birak.clear()
             yaz(f'AYAR {durum["v"]} tohum={durum["tohum"]}')
             self.yanit('{}')
         elif u.path == '/_son':
@@ -139,6 +145,12 @@ class Isleyici(http.server.SimpleHTTPRequestHandler):
                                shell=True, capture_output=True, text=True)
             yaz('ÇİZİM SÜRECİ KAPATILDI ' + ' | '.join(x[-60:] for x in r.stdout.strip().split('\n')))
             self.yanit('{}')
+        elif u.path == '/_birak':
+            birak.set()
+            yaz('FIREBASE DOSYALARI BIRAKILDI')
+            self.yanit('{}')
+        elif u.path.startswith('/_beklet/'):
+            self.beklet(u.path[len('/_beklet/'):])
         elif u.path == '/_islemci':
             r = subprocess.run("top -l 3 -s 2 -n 40 -stats pid,cpu,command | grep -iE 'webcontent|webkit|gpuext' | tail -6",
                                shell=True, capture_output=True, text=True)
@@ -148,6 +160,16 @@ class Isleyici(http.server.SimpleHTTPRequestHandler):
             self.dosya(u.path[len('/mytus'):].lstrip('/'))
         else:
             self.yanit('', kod=404)
+
+    def beklet(self, yol):
+        yaz(f'FIREBASE İSTEĞİ BEKLETİLİYOR {yol}')
+        if not birak.wait(600):
+            return
+        r = subprocess.run(['curl', '-sfL', '-m', '40', FIREBASE + yol], capture_output=True)
+        # Dosyalar birbirini de çağırır; hepsi aynı adresten gelmeli.
+        self.yanit(r.stdout.replace(FIREBASE.encode(), f'http://localhost:{PORT}/_beklet/'.encode()),
+                   'text/javascript', 404 if r.returncode else 200)
+        yaz(f'FIREBASE DOSYASI GÖNDERİLDİ {yol} {len(r.stdout)} bayt')
 
     def dosya(self, yol):
         v = durum['v']
@@ -163,6 +185,10 @@ class Isleyici(http.server.SimpleHTTPRequestHandler):
             yaz(f'SAYFA AÇILDI {v}')
             self.yanit(giris_sayfasi(govde.decode('utf-8'), v), 'text/html; charset=utf-8')
         elif yol in ('main.dart.js', 'flutter_bootstrap.js'):
+            if v in ('V7', 'V8') and yol == 'main.dart.js':
+                eski = govde
+                govde = govde.replace(FIREBASE.encode(), f'http://localhost:{PORT}/_beklet/'.encode())
+                yaz('FIREBASE ADRESİ ' + ('BULUNAMADI' if govde == eski else 'değişti'))
             yaz(f'DOSYA {v} {yol}')
             self.yanit(govde, 'text/javascript')
         elif yol == 'manifest.json':
