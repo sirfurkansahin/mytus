@@ -3,4 +3,8 @@ analyzer:
     - build/**
     - android/**
     - lib/core/veri_kaydi_web.dart
+  errors:
+    # Flutter 3.50 her dosyada "material.dart ileride ayrı pakete taşınacak"
+    # diye uyarıyor. O pakete geçilene kadar bu uyarı kapalı.
+    deprecated_member_use: ignore
 include: package:flutter_lints/flutter.yaml

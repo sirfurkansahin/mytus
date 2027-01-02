@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:app/app/ana_iskelet.dart';
 import 'package:app/app/kayit_hatasi_seridi.dart';
 import 'package:app/core/firebase_ayarlari.dart';
@@ -45,6 +47,72 @@ Future<void> main() async {
   );
 }
 
+// Ana renk mavi, vurgu turuncu (1 Ocak 2027 kullanıcı kararı). Temalar bir kez
+// kurulur: renk hesabı ağırdır ve eskiden her dokunuşta baştan yapılıyordu.
+final ThemeData _acikTema = ThemeData(
+  useMaterial3: true,
+  colorScheme: ColorScheme.fromSeed(
+    seedColor: anaRenk,
+    surface: acikZemin,
+  ).copyWith(
+    primary: anaRenk,
+    onPrimary: Colors.white,
+    secondary: turuncuVurgu,
+    onSecondary: Colors.white,
+    tertiary: turuncuDerin,
+    onTertiary: Colors.white,
+  ),
+  scaffoldBackgroundColor: acikZemin,
+  cardTheme: CardThemeData(
+    elevation: 0,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+      side: BorderSide(color: Colors.black.withValues(alpha: 0.05)),
+    ),
+    color: Colors.white,
+  ),
+  navigationBarTheme: NavigationBarThemeData(
+    height: 64,
+    elevation: 0,
+    indicatorColor: anaRenk.withValues(alpha: 0.12),
+    labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+  ),
+  materialTapTargetSize: MaterialTapTargetSize.padded,
+);
+
+final ThemeData _koyuTema = ThemeData(
+  useMaterial3: true,
+  colorScheme: ColorScheme.fromSeed(
+    seedColor: anaRenk,
+    brightness: Brightness.dark,
+    surface: koyuZemin,
+  ).copyWith(
+    primary: anaRenkKoyuTema,
+    onPrimary: Colors.white,
+    secondary: turuncuVurgu,
+    onSecondary: Colors.white,
+    tertiary: turuncuVurgu,
+    onTertiary: Colors.white,
+  ),
+  scaffoldBackgroundColor: koyuZemin,
+  cardTheme: CardThemeData(
+    elevation: 0,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+      side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+    ),
+    color: koyuKartYuzeyi,
+  ),
+  navigationBarTheme: NavigationBarThemeData(
+    height: 64,
+    elevation: 0,
+    backgroundColor: koyuZemin,
+    indicatorColor: anaRenk.withValues(alpha: 0.3),
+    labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+  ),
+  materialTapTargetSize: MaterialTapTargetSize.padded,
+);
+
 class MyTusApp extends StatefulWidget {
   /// [deposu], [ftNative], [kimlikServisi], [senkronServisi] ve
   /// [ilerlemeHedefi] testlerde dışarıdan verilebilir.
@@ -69,7 +137,7 @@ class MyTusApp extends StatefulWidget {
   State<MyTusApp> createState() => _MyTusAppState();
 }
 
-class _MyTusAppState extends State<MyTusApp> {
+class _MyTusAppState extends State<MyTusApp> with WidgetsBindingObserver {
   late final PlanDeposu _deposu;
   IlerlemePaylasimi? _ilerlemePaylasimi;
   String? _sonOturumUid;
@@ -78,6 +146,7 @@ class _MyTusAppState extends State<MyTusApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final senkron = widget.senkronServisi;
     _deposu = widget.deposu ??
         PlanDeposu(kayit: senkron ?? const DosyaKaydi());
@@ -97,6 +166,32 @@ class _MyTusAppState extends State<MyTusApp> {
     widget.kimlikServisi?.addListener(_oturumDegisti);
     widget.senkronServisi?.addListener(_senkronDegisti);
     _oturumDegisti();
+  }
+
+  final List<Timer> _uyanmaKareleri = [];
+
+  /// Öne gelince ekran birkaç kez yeniden çizilir. iPhone, uygulama arka
+  /// plandayken ekran kartı bağlantısını kesebiliyor; Flutter bağlantıyı
+  /// yeniliyor ama yeni çizim istemiyor ve ekran boş ya da donuk kalıyor.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState durum) {
+    _uyanmaKareleriniBirak();
+    if (durum != AppLifecycleState.resumed) return;
+    for (final ms in const [100, 500, 1500]) {
+      _uyanmaKareleri.add(
+        Timer(
+          Duration(milliseconds: ms),
+          WidgetsBinding.instance.scheduleForcedFrame,
+        ),
+      );
+    }
+  }
+
+  void _uyanmaKareleriniBirak() {
+    for (final t in _uyanmaKareleri) {
+      t.cancel();
+    }
+    _uyanmaKareleri.clear();
   }
 
   bool _cakismaSoruluyor = false;
@@ -137,6 +232,8 @@ class _MyTusAppState extends State<MyTusApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _uyanmaKareleriniBirak();
     widget.kimlikServisi?.removeListener(_oturumDegisti);
     widget.senkronServisi?.removeListener(_senkronDegisti);
     _ilerlemePaylasimi?.durdur();
@@ -166,69 +263,9 @@ class _MyTusAppState extends State<MyTusApp> {
           navigatorKey: _navigatorKey,
           title: 'MY TUS',
           debugShowCheckedModeBanner: false,
-          // Ana renk mavi, vurgu turuncu (1 Ocak 2027 kullanıcı kararı). Tema kullanıcı tercihini veya telefonun ayarını izler.
-          theme: ThemeData(
-            useMaterial3: true,
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: anaRenk,
-              surface: acikZemin,
-            ).copyWith(
-              primary: anaRenk,
-              onPrimary: Colors.white,
-              secondary: turuncuVurgu,
-              onSecondary: Colors.white,
-              tertiary: turuncuDerin,
-              onTertiary: Colors.white,
-            ),
-            scaffoldBackgroundColor: acikZemin,
-            cardTheme: CardThemeData(
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(color: Colors.black.withValues(alpha: 0.05)),
-              ),
-              color: Colors.white,
-            ),
-            navigationBarTheme: NavigationBarThemeData(
-              height: 64,
-              elevation: 0,
-              indicatorColor: anaRenk.withValues(alpha: 0.12),
-              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-            ),
-            materialTapTargetSize: MaterialTapTargetSize.padded,
-          ),
-          darkTheme: ThemeData(
-            useMaterial3: true,
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: anaRenk,
-              brightness: Brightness.dark,
-              surface: koyuZemin,
-            ).copyWith(
-              primary: anaRenkKoyuTema,
-              onPrimary: Colors.white,
-              secondary: turuncuVurgu,
-              onSecondary: Colors.white,
-              tertiary: turuncuVurgu,
-              onTertiary: Colors.white,
-            ),
-            scaffoldBackgroundColor: koyuZemin,
-            cardTheme: CardThemeData(
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
-              ),
-              color: koyuKartYuzeyi,
-            ),
-            navigationBarTheme: NavigationBarThemeData(
-              height: 64,
-              elevation: 0,
-              backgroundColor: koyuZemin,
-              indicatorColor: anaRenk.withValues(alpha: 0.3),
-              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-            ),
-            materialTapTargetSize: MaterialTapTargetSize.padded,
-          ),
+          // Tema kullanıcı tercihini veya telefonun ayarını izler.
+          theme: _acikTema,
+          darkTheme: _koyuTema,
           themeMode: _temaModu(_deposu.temaSecimi),
           locale: const Locale('tr', 'TR'),
           supportedLocales: const [Locale('tr', 'TR')],

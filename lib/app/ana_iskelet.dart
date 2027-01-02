@@ -75,7 +75,13 @@ class _AnaIskeletState extends State<AnaIskelet> with WidgetsBindingObserver {
     return Scaffold(
       body: IndexedStack(
         index: _sekme,
-        children: [for (var i = 0; i < _sekmeSayisi; i++) _sekmeIcerigi(i)],
+        children: [
+          for (var i = 0; i < _sekmeSayisi; i++)
+            // Görünmeyen sekmenin canlandırmaları durur. Yoksa Odak bir kez
+            // açılınca akvaryum her sekmede saniyede 60 kez yeniden çiziliyor,
+            // iPhone'da uygulama ağırlaşıp donuyordu (2 Ocak 2027).
+            TickerMode(enabled: i == _sekme, child: _sekmeIcerigi(i)),
+        ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _sekme,

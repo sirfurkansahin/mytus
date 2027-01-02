@@ -7,9 +7,15 @@
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="MY TUS - Kişisel TUS Çalışma Planlama ve Odak Takip Uygulaması">
 
-  <!-- iOS PWA (Full-screen app like native iOS) -->
+  <!--
+    iPhone: ana ekrana eklenince tam ekran açılır. Durum çubuğu "default":
+    sayfa saatin ALTINDAN başlar. "black-translucent" KULLANMA: sayfayı saatin
+    altına sokuyor, üstteki düğmeler basılamaz oluyor ve dokunmalar görünen
+    yerden kayıyordu (2 Ocak 2027, iPhone düzeltmesi).
+  -->
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="MY TUS">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
@@ -19,7 +25,11 @@
   <title>MY TUS</title>
   <link rel="manifest" href="manifest.json">
 
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <!--
+    viewport-fit=cover silinmemeli: Flutter (3.50 ve sonrası) ekranın çentik ve
+    alt çizgi payını yalnız bu varken okur; yoksa SafeArea çalışmaz.
+  -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
   <style>
     body {
@@ -65,25 +75,78 @@
     @keyframes spin {
       to { transform: rotate(360deg); }
     }
+    #yavas {
+      display: none;
+      margin: 20px 32px 0;
+      text-align: center;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    #yavas button {
+      margin-top: 14px;
+      padding: 12px 22px;
+      border: 0;
+      border-radius: 14px;
+      background-color: #1F63D8;
+      color: #FFFFFF;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    /* iPhone, yazısı 16 pikselden küçük bir kutuya dokununca sayfayı büyütüp öyle bırakıyor. */
+    input, textarea {
+      font-size: 16px;
+    }
   </style>
 </head>
 <body>
   <div id="loading">
     <div class="spinner"></div>
     <div class="loading-text">MY TUS yükleniyor...</div>
+    <div id="yavas">
+      Açılış uzun sürdü. Bağlantın yavaş olabilir.<br>
+      <button type="button" onclick="location.reload()">Yeniden dene</button>
+    </div>
   </div>
   <script>
-    window.addEventListener('load', function() {
-      var loader = document.getElementById('loading');
-      if (loader) {
-        setTimeout(function() {
-          loader.style.opacity = '0';
-          setTimeout(function() {
-            if (loader.parentNode) loader.parentNode.removeChild(loader);
-          }, 400);
-        }, 300);
+    // Yükleme yazısı uygulama ilk kez çizilince kalkar. Önceden sayfa iner inmez
+    // kalkıyor, yavaş açılışta boş ve tepkisiz bir ekran kalıyordu.
+    (function () {
+      var perde = document.getElementById('loading');
+      var yavas = setTimeout(function () {
+        document.getElementById('yavas').style.display = 'block';
+      }, 20000);
+      window.addEventListener('flutter-first-frame', function () {
+        clearTimeout(yavas);
+        perde.style.pointerEvents = 'none';
+        perde.style.opacity = '0';
+        setTimeout(function () { perde.remove(); }, 400);
+      }, { once: true });
+    })();
+
+    // iPhone (iOS 26 ve sonrası): klavye kapanınca Safari sayfayı yukarı kaymış
+    // bırakabiliyor; düğmeler göründükleri yerde basılmıyor. Yazı alanı açık
+    // değilken sayfa yerine alınır.
+    (function () {
+      var gorunen = window.visualViewport;
+      if (!gorunen) return;
+      function yaziliyor() {
+        var e = document.activeElement;
+        return !!e && /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName);
       }
-    });
+      function yerineAl() {
+        if (yaziliyor() || gorunen.scale > 1.01) return;
+        if (window.scrollX || window.scrollY || gorunen.offsetTop > 0.5) {
+          window.scrollTo(0, 0);
+        }
+      }
+      function sonra() {
+        [0, 120, 400, 900].forEach(function (ms) { setTimeout(yerineAl, ms); });
+      }
+      document.addEventListener('focusout', sonra);
+      gorunen.addEventListener('resize', sonra);
+      window.addEventListener('pageshow', sonra);
+      document.addEventListener('visibilitychange', sonra);
+    })();
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
