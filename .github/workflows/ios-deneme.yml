@@ -1,0 +1,125 @@
+# iPhone denemesi: siteyi gerçek iOS Safari'de (simülatör) açar, ana ekrana ekler,
+# dokunmaların yerini, klavyeyi ve donmayı ölçer. Canlı siteye ve gerçek
+# Firebase'e dokunmaz (uydurma anahtarlarla derlenir).
+name: iPhone denemesi
+
+on:
+  push:
+    branches:
+      - 'claude/ios-**'
+    paths-ignore:
+      - "**.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-deneme-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  derle:
+    name: Derle (${{ matrix.ad }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - ad: eski
+            dal: main
+            flutter: "3.47.7"
+          - ad: yeni
+            dal: ${{ github.ref }}
+            flutter: "3.50.4"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.dal }}
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ matrix.flutter }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: >
+          flutter build web --release --base-href "/mytus/"
+          --dart-define=FIREBASE_API_KEY=deneme
+          --dart-define=FIREBASE_AUTH_DOMAIN=deneme.invalid
+          --dart-define=FIREBASE_PROJECT_ID=deneme
+          --dart-define=FIREBASE_MESSAGING_SENDER_ID=1
+          --dart-define=FIREBASE_APP_ID=1:1:web:1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site-${{ matrix.ad }}
+          path: build/web
+          retention-days: 1
+
+  iphone:
+    name: iPhone (${{ matrix.makine }})
+    needs: derle
+    if: ${{ !cancelled() }}
+    runs-on: ${{ matrix.makine }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # macos-26: iOS 26 simülatörü, xcode-27: iOS 27 simülatörü.
+        makine: [macos-26, xcode-27]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: siteler
+          pattern: site-*
+      - name: Hazırla
+        run: |
+          mv siteler/site-eski siteler/eski || true
+          mv siteler/site-yeni siteler/yeni || true
+          ls siteler
+          xcodebuild -version
+          xcrun simctl list runtimes
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          python3 .github/ios-deneme/tohum.py
+          cd .github/ios-deneme && xcodegen generate
+      - name: Simülatörü aç
+        run: |
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool NO
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          d = json.load(sys.stdin)['devices']
+          ios = sorted((k for k in d if 'iOS' in k), key=lambda k: [int(x) for x in k.split('iOS-')[1].split('-')])
+          secim = [c['udid'] for k in reversed(ios) for c in d[k] if c['name'] == 'iPhone 17']
+          print(secim[0])")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl list devices booted
+      - name: Dene
+        run: |
+          nohup python3 .github/ios-deneme/sunucu.py siteler cikti 8080 > sunucu.log 2>&1 &
+          sleep 2
+          cd .github/ios-deneme
+          xcodebuild test -project IosDeneme.xcodeproj -scheme Deneme \
+            -destination "id=$UDID" -parallel-testing-enabled NO \
+            -derivedDataPath ../../dd > ../../xcode.log 2>&1 || true
+          tail -60 ../../xcode.log
+      - name: Sonuçlar
+        if: always()
+        run: |
+          echo "=== SUNUCU GÜNLÜĞÜ"
+          cat sunucu.log
+          echo "=== DERLEME HATALARI"
+          grep -E "error:|Test Case|XCTAssert|failed" xcode.log | head -80 || true
+      - name: Ekran görüntüleri
+        if: always()
+        run: |
+          cd cikti || exit 0
+          for f in *.png; do
+            sips -Z 874 -s format jpeg -s formatOptions 35 "$f" --out /tmp/r.jpg > /dev/null 2>&1
+            echo "RESIMBAS ${f%.png}"
+            base64 -i /tmp/r.jpg | fold -w 2000
+            echo
+            echo "RESIMSON"
+          done

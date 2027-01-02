@@ -15,3 +15,8 @@ build/
 *.keystore
 key.properties
 .env
+
+# iPhone denemesinin ürettiği dosyalar
+.github/ios-deneme/tohum.json
+.github/ios-deneme/*.xcodeproj/
+__pycache__/
