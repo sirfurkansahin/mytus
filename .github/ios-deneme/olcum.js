@@ -100,6 +100,28 @@
   setInterval(isaret, 500);
   window.addEventListener('flutter-first-frame', function () { gonder({ tur: 'ilkKare' }); setTimeout(function () { window._olcu('ilkKareden 1 sn sonra'); }, 1000); });
   window.addEventListener('load', function () { gonder({ tur: 'load' }); });
+  // İlk kare gecikirse: hangi dosyalar geldi, hangileri hâlâ bekleniyor?
+  var istekler = {}, asilFetch = window.fetch, geldi = false;
+  window.fetch = function (k) {
+    var ad = String((k && k.url) || k), no = ad + '#' + Object.keys(istekler).length, t = Date.now();
+    if (ad.indexOf('/_') === 0) return asilFetch.apply(window, arguments);
+    istekler[no] = 'BEKLİYOR';
+    return asilFetch.apply(window, arguments).then(
+      function (y) { istekler[no] = y.status + ' ' + (Date.now() - t) + ' ms'; return y; },
+      function (h) { istekler[no] = 'HATA ' + h + ' ' + (Date.now() - t) + ' ms'; throw h; });
+  };
+  window.addEventListener('flutter-first-frame', function () { geldi = true; });
+  [12000, 40000].forEach(function (ms) {
+    setTimeout(function () {
+      if (geldi) return;
+      gonder({
+        tur: 'bekleyen', cevrimici: navigator.onLine, istekler: istekler,
+        gelen: performance.getEntriesByType('resource').filter(function (r) { return r.name.indexOf('/_') < 0; })
+          .map(function (r) { return r.name.slice(-46) + ' ' + Math.round(r.startTime) + '+' + Math.round(r.duration) + ' ms'; }),
+        betikler: [].map.call(document.scripts, function (b) { return b.src.slice(-46); }).filter(Boolean)
+      });
+    }, ms);
+  });
   document.addEventListener('visibilitychange', function () { gonder({ tur: 'gorunurluk', d: document.visibilityState }); });
   if (window.visualViewport) ['resize', 'scroll'].forEach(function (n) {
     visualViewport.addEventListener(n, function () { gonder({ tur: 'gv-' + n, h: Math.round(visualViewport.height), ust: Math.round(visualViewport.offsetTop), sy: Math.round(scrollY), olcek: visualViewport.scale }); });

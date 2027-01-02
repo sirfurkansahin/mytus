@@ -156,6 +156,9 @@ class Isleyici(http.server.SimpleHTTPRequestHandler):
         if yol == 'index.html':
             yaz(f'SAYFA AÇILDI {v}')
             self.yanit(giris_sayfasi(govde.decode('utf-8'), v), 'text/html; charset=utf-8')
+        elif yol in ('main.dart.js', 'flutter_bootstrap.js'):
+            yaz(f'DOSYA {v} {yol}')
+            self.yanit(govde, 'text/javascript')
         elif yol == 'manifest.json':
             m = json.loads(govde)
             m['name'] = m['short_name'] = v

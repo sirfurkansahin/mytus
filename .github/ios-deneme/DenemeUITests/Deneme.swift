@@ -301,7 +301,9 @@ final class Deneme: XCTestCase {
             guard simgeyiAc(v) else { continue }
             evUygulamasiniDene("ev-\(v)")
             webUygulamasiniKapat()
-            guard v == "V0" else { tekrarTekrarAc("ev-V4", simge: "V4", kez: 3); webUygulamasiniKapat(); continue }
+            tekrarTekrarAc("ev-\(v)", simge: v, kez: 5)
+            webUygulamasiniKapat()
+            guard v == "V0" else { continue }
             // Eskiden eklenmiş simge yeni sürümü açınca ne oluyor?
             ayarla("V4")
             if simgeyiAc("V0") {
@@ -391,18 +393,6 @@ final class Deneme: XCTestCase {
             sekme(1, y.menu)
             resim("donma-\(v)-4b-derslere-dokundu")
             sekme(0, y.menu)
-            // Arka plandayken kapanırsa? Her dönüşte çizim yolu yazılır.
-            for i in 1...5 {
-                XCUIDevice.shared.press(.home); uyu(3)
-                iste("/_cizimioldur"); uyu(3)
-                safari.activate(); uyu(5)
-                js("_tuval('\(v) arkadan dönüş \(i)')")
-            }
-            resim("donma-\(v)-5-arkada-kapanip-donunce")
-            sekme(1, y.menu)
-            resim("donma-\(v)-5b-derslere-dokundu")
-            nabiz("\(v) arkadan 5 kez dönünce")
-            iste("/_islemci?ad=" + kod("\(v) arkadan 5 kez dönünce"))
         }
     }
 
@@ -419,6 +409,28 @@ final class Deneme: XCTestCase {
             let y = yerler()
             sekme(1, y.menu)
             resim("bozuk-\(v)-2-derslere-dokundu")
+        }
+    }
+
+    /// Uygulama arkadayken çizim süreci kapanırsa dönünce hızlı çizim (webgl) sürüyor mu,
+    /// yoksa yavaş yedek çizime (2d) mi düşüyor? Safari, süreç 30 sn içinde 3 kez kapanırsa
+    /// sayfayı kendisi kapatıyor; bu yüzden her tur yeni sayfayla ve aralıklı yapılır.
+    func test6_ArkadanDonus() {
+        for i in 1...4 {
+            for v in ["V0", "V4"] {
+                ayarla(v)
+                safariAc()
+                guard bekle("ilkKare", 120) else { continue }
+                uyu(8)
+                XCUIDevice.shared.press(.home); uyu(3)
+                iste("/_cizimioldur"); uyu(3)
+                safari.activate(); uyu(5)
+                js("_tuval('\(v) arkadan dönüş \(i)')")
+                let y = yerler()
+                sekme(1, y.menu)
+                resim("donus\(i)-\(v)-derslere-dokundu")
+                uyu(10)
+            }
         }
     }
 }
