@@ -3,6 +3,8 @@
 
 import 'dart:io';
 
+import 'package:app/features/odak/akvaryum.dart';
+import 'package:app/features/odak/canli_gorunumu.dart';
 import 'package:app/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -63,20 +65,32 @@ void main() {
           of: find.byType(NavigationBar),
           matching: find.text(ad),
         );
+    // Akvaryumdaki canlının 1 saniyede aldığı yol (sekme gizliyken de ölçülür).
+    Future<double> yol() async {
+      final canli = find.descendant(
+        of: find.byType(Akvaryum, skipOffstage: false),
+        matching: find.byType(CanliResmi, skipOffstage: false),
+        skipOffstage: false,
+      );
+      final once = tester.getTopLeft(canli).dx;
+      await tester.pump(const Duration(seconds: 1));
+      return (tester.getTopLeft(canli).dx - once).abs();
+    }
+
     await tester.tap(sekme('Odak'));
     await _bekle(tester);
     await tester.tap(find.text('İstatistik'));
     await _bekle(tester);
-    expect(tester.binding.transientCallbackCount, greaterThan(0));
+    expect(await yol(), greaterThan(1));
 
     await tester.tap(sekme('Bugün'));
     await _bekle(tester);
-    expect(tester.binding.transientCallbackCount, 0);
+    expect(await yol(), 0);
     expect(tester.binding.hasScheduledFrame, isFalse);
 
     await tester.tap(sekme('Odak'));
     await _bekle(tester);
-    expect(tester.binding.transientCallbackCount, greaterThan(0));
+    expect(await yol(), greaterThan(1));
 
     await tester.pumpWidget(const SizedBox.shrink());
   });

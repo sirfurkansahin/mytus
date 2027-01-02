@@ -1,5 +1,6 @@
 // Odak modülü: canlıyı çizen parçalar (hareketsiz resim, yüzen canlı, canlı seçici).
 
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:app/features/dersler/plan_deposu.dart';
@@ -7,6 +8,8 @@ import 'package:app/features/odak/canli_cizimleri.dart';
 import 'package:app/features/odak/canli_turleri.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:vector_graphics/vector_graphics_compat.dart'
+    show RenderingStrategy;
 
 /// Anahtarı verilen canlı türü; yoksa [yedek] metninden kararlı biçimde seçilir.
 CanliTuru canliBul(String? anahtar, {String yedek = ''}) {
@@ -27,11 +30,16 @@ class CanliResmi extends StatelessWidget {
     required this.tur,
     this.asama = 3,
     this.genislik = 48,
+    this.hareketli = false,
   });
 
   final CanliTuru tur;
   final int asama;
   final double genislik;
+
+  /// Resim sürekli yer değiştiriyorsa bir kez resme çevrilir, sonra hazır resim
+  /// kaydırılır. Yoksa onlarca parçası her karede baştan çizilir.
+  final bool hareketli;
 
   @override
   Widget build(BuildContext context) {
@@ -41,13 +49,48 @@ class CanliResmi extends StatelessWidget {
       height: genislik * 0.75,
       fit: BoxFit.contain,
       semanticsLabel: tur.ad,
+      renderingStrategy:
+          hareketli ? RenderingStrategy.raster : RenderingStrategy.picture,
     );
   }
 }
 
+/// Yüzen canlıların ortak saati: saniyede 30 kare. Canlılar ağır hareket ettiği
+/// için fark görünmez. Önceden her canlı ekranın kendi hızına (saniyede 60 ya da
+/// 120 kare) bağlıydı; telefon ısınıyor, iPhone'da düğmeler geç tepki veriyordu
+/// (2 Ocak 2027).
+class _YuzmeSaati extends ChangeNotifier {
+  static const Duration _adim = Duration(milliseconds: 33);
+
+  Timer? _zamanlayici;
+  int _tik = 0;
+
+  double get saniye => _tik * _adim.inMilliseconds / 1000;
+
+  @override
+  void addListener(VoidCallback listener) {
+    super.addListener(listener);
+    _zamanlayici ??= Timer.periodic(_adim, (_) {
+      _tik++;
+      notifyListeners();
+    });
+  }
+
+  @override
+  void removeListener(VoidCallback listener) {
+    super.removeListener(listener);
+    if (hasListeners) return;
+    _zamanlayici?.cancel();
+    _zamanlayici = null;
+  }
+}
+
+final _YuzmeSaati _yuzmeSaati = _YuzmeSaati();
+
 /// Kendi şeridinde sağa sola yüzen, hafifçe süzülen canlı (Odak'taki hareket).
-/// Kuyruk hareketi yok: çizim tek parça olarak kaydırılır.
-class YuzenCanli extends StatefulWidget {
+/// Kuyruk hareketi yok: çizim tek parça olarak kaydırılır. Sekme görünmüyorsa
+/// ya da telefonda "hareketi azalt" açıksa durur.
+class YuzenCanli extends StatelessWidget {
   const YuzenCanli({
     super.key,
     required this.tur,
@@ -67,48 +110,6 @@ class YuzenCanli extends StatefulWidget {
   final double sureSaniye;
   final double gecikmeSaniye;
 
-  @override
-  State<YuzenCanli> createState() => _YuzenCanliState();
-}
-
-class _YuzenCanliState extends State<YuzenCanli> with TickerProviderStateMixin {
-  late final AnimationController _yuzme;
-  late final AnimationController _suzulme;
-
-  @override
-  void initState() {
-    super.initState();
-    final sure = Duration(milliseconds: (widget.sureSaniye * 1000).round());
-    _yuzme = AnimationController(vsync: this, duration: sure);
-    _suzulme = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2600),
-    );
-    final baslangic = (widget.gecikmeSaniye / widget.sureSaniye) % 1.0;
-    _yuzme.value = baslangic;
-    _suzulme.value = (widget.gecikmeSaniye / 2.6) % 1.0;
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final hareketsiz = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    if (hareketsiz) {
-      _yuzme.stop();
-      _suzulme.stop();
-    } else {
-      if (!_yuzme.isAnimating) _yuzme.repeat();
-      if (!_suzulme.isAnimating) _suzulme.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _yuzme.dispose();
-    _suzulme.dispose();
-    super.dispose();
-  }
-
   /// Odak'taki "swim" hareketi: %0–47 sağa, %50'de döner, %50–97 sola, sonra döner.
   (double, double) _konum(double t) {
     double yumusak(double x) => 0.5 - math.cos(x * math.pi) / 2;
@@ -120,19 +121,24 @@ class _YuzenCanliState extends State<YuzenCanli> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final resim = CanliResmi(
-      tur: widget.tur,
-      asama: widget.asama,
-      genislik: widget.genislik,
-    );
+    final dursun = !TickerMode.valuesOf(context).enabled ||
+        (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
     return AnimatedBuilder(
-      animation: Listenable.merge([_yuzme, _suzulme]),
-      child: resim,
+      animation: dursun ? const AlwaysStoppedAnimation(0) : _yuzmeSaati,
+      child: CanliResmi(
+        tur: tur,
+        asama: asama,
+        genislik: genislik,
+        hareketli: true,
+      ),
       builder: (context, child) {
-        final (x, yon) = _konum(_yuzme.value);
-        final y = (_suzulme.value * 2 - 1) * 1.5 * widget.genislik / 48;
+        final an = _yuzmeSaati.saniye + gecikmeSaniye;
+        final (x, yon) = _konum(an / sureSaniye % 1.0);
+        // 2,6 sn'de yukarı, 2,6 sn'de aşağı süzülür.
+        final suzulme = (an / 2.6 % 2 - 1).abs();
+        final y = (suzulme * 2 - 1) * 1.5 * genislik / 48;
         return Transform.translate(
-          offset: Offset(x * widget.genlik, y),
+          offset: Offset(x * genlik, y),
           child: Transform(
             alignment: Alignment.center,
             transform: Matrix4.diagonal3Values(yon == 0 ? 0.01 : yon, 1, 1),

@@ -156,9 +156,8 @@ jobs:
         if: always()
         run: |
           cd cikti || exit 0
-          for f in *.png; do
-            convert "$f" -resize 412x -quality 40 /tmp/r.jpg
-            echo "RESIMBAS ${f%.png}"
-            base64 -w 2000 /tmp/r.jpg
+          for f in *.jpg; do
+            echo "RESIMBAS ${f%.jpg}"
+            base64 -w 2000 "$f"
             echo "RESIMSON"
           done

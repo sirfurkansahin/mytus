@@ -17,7 +17,7 @@ for (const v of ['V0', 'V4']) {
   await s.waitForFunction(() => !document.getElementById('loading') && document.querySelector('flutter-view'), null, { timeout: 60000 });
   await s.waitForTimeout(3000);
   const { width: en, height: boy } = s.viewportSize();
-  const resim = (ad) => s.screenshot({ path: `cikti/android-${v}-${ad}.png` });
+  const resim = (ad) => s.screenshot({ path: `cikti/android-${v}-${ad}.jpg`, type: 'jpeg', quality: 45, scale: 'css' });
   const sekme = async (i) => { await s.touchscreen.tap(en * (i + 0.5) / 5, boy - 34); await s.waitForTimeout(1500); };
   console.log(v, 'ekran', en, boy, 'açılış', Date.now() - t0 - 3000, 'ms', await s.evaluate(() => document.querySelector('meta[name=viewport]').content));
   await resim('1-bugun');

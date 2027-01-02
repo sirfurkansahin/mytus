@@ -172,7 +172,8 @@ final class Deneme: XCTestCase {
         uyu(2)
         var hedef = bul(safari, ["Add to Home Screen"], 2)
         if hedef == nil || !hedef!.isHittable {
-            if let d = bul(safari, ["View More", "More", "Show More"], 2), d.isHittable { d.tap(); uyu(1.5) }
+            // iOS 26 ve sonrası: eylemler "View More" altında. iOS 18: listede aşağıda.
+            if let d = bul(safari, ["View More"], 2), d.isHittable { d.tap(); uyu(1.5) }
             hedef = bul(safari, ["Add to Home Screen"], 2)
             var n = 0
             while (hedef == nil || !hedef!.isHittable) && n < 4 { dokunKaydir(); hedef = bul(safari, ["Add to Home Screen"], 1); n += 1 }
@@ -335,6 +336,15 @@ final class Deneme: XCTestCase {
             resim("donma-\(v)-2-istatistik")
             nabiz("\(v) Odak > İstatistik açık")
             iste("/_islemci?ad=" + kod("\(v) Odak > İstatistik açık"))
+            // Tam ekran odak sayacı.
+            let ust = (isaret()?.minY ?? 300) - 300
+            dokun(en * 0.27, ust + 56 + 8 + 24); uyu(1)
+            dokun(en - 78, ust + 186); uyu(2)
+            resim("donma-\(v)-2b-sayac")
+            nabiz("\(v) Odak sayacı (tam ekran)")
+            iste("/_islemci?ad=" + kod("\(v) Odak sayacı (tam ekran)"))
+            dokun(en * 0.83, boy - alt - 42); uyu(2)
+            dokun(en * 0.73, ust + 56 + 8 + 24); uyu(1)
             sekme(0, altBosluk: alt)
             resim("donma-\(v)-3-bugune-dondu")
             nabiz("\(v) Bugün (Odak arkada)")

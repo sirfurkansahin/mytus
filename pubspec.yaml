@@ -21,6 +21,9 @@ dependencies:
   # Odak modülündeki canlı ve su altı çizimleri için SVG çizici (1 Ocak 2027
   # kullanıcı kararı: "Çizim paketiyle").
   flutter_svg: ^2.0.17
+  # flutter_svg'nin zaten getirdiği çizim paketi; yalnız "hazır resim olarak çiz"
+  # seçeneğinin adı için doğrudan yazıldı.
+  vector_graphics: ^1.1.18
 
 dev_dependencies:
   flutter_test:
