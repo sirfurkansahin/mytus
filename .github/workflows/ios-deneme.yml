@@ -97,11 +97,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Kısa hazırlık: yalnız yeni deneme (test7), iPhone 11'de. Tam tur ayrı gönderimle başlar.
+          # Tam tur: 3 iOS sürümü ve iPhone 11 (desteklediği en yeni iOS ile).
           - makine: macos-15
             ios: "18"
+          - makine: macos-26
+            ios: "26"
+          - makine: xcode-27
+            ios: "27"
+          - makine: macos-26
+            ios: "26"
             telefon: iPhone 11
-            yalniz: test7_FirebaseGelmezse
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -134,7 +139,6 @@ jobs:
           xcodebuild test -project IosDeneme.xcodeproj -scheme Deneme \
             -destination "id=$UDID" -parallel-testing-enabled NO \
             -retry-tests-on-failure -test-iterations 2 \
-            ${{ matrix.yalniz && format('-only-testing:DenemeUITests/Deneme/{0}', matrix.yalniz) || '' }} \
             -derivedDataPath ../../dd > ../../xcode.log 2>&1 || true
           tail -60 ../../xcode.log
       - name: Sonuçlar
